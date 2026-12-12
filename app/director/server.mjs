@@ -224,6 +224,9 @@ createServer(async (req, res) => {
     if (req.method === "GET") {
       const asset = path.join(APP_DIR, "assets", path.basename(url.pathname));
       if (url.pathname.startsWith("/assets/") && existsSync(asset)) return sendFile(req, res, asset);
+      // Files at the studio's root, such as the logo. basename() keeps requests inside it.
+      const own = path.join(APP_DIR, path.basename(url.pathname));
+      if (path.extname(own) === ".svg" && existsSync(own)) return sendFile(req, res, own);
       const page = path.join(APP_DIR, "index.html");
       if (existsSync(page)) return sendFile(req, res, page);
       return sendJson(res, 503, { error: "The studio is not built yet. Run: npm --prefix app/studio run build" });

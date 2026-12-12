@@ -1,5 +1,6 @@
 // The studio's page: top-level state, the actions that tie chat, player, timeline and controls together, and the layout.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Home } from "./components/Home.jsx";
 import { Chat } from "./components/Chat.jsx";
 import { Inspector } from "./components/Inspector.jsx";
 import { Stage } from "./components/Stage.jsx";
@@ -95,9 +96,24 @@ export function App() {
   // The film's program is arriving from the model right now.
   const writing = busy && !project && scenes.some((scene) => scene.state === "writing");
 
+  // The title of the film whose story is on show or which is being made.
+  const making = story?.text.match(/Story\(\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? null;
+
+  // Nothing open and nothing said yet: the first page.
+  const home = !project && !story && !busy && messages.length === 0;
+
+  if (home) {
+    return (
+      <div className="studio at-home">
+        <TopBar projects={projects} project={project} busy={busy} making={making} onOpen={openProject} onNew={startNew} />
+        <Home projects={projects} setup={setup} onCheckSetup={checkSetup} format={format} setFormat={setFormat} captions={captions} setCaptions={setCaptions} input={input} setInput={setInput} send={send} onOpen={openProject} />
+      </div>
+    );
+  }
+
   return (
     <div className={storyMode ? "studio story-mode" : "studio"}>
-      <TopBar projects={projects} project={project} busy={busy} onOpen={openProject} onNew={startNew} />
+      <TopBar projects={projects} project={project} busy={busy} making={making} onOpen={openProject} onNew={startNew} />
 
       <Chat
         messages={messages}

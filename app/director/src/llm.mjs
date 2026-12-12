@@ -47,11 +47,11 @@ function record(used) {
  * Claude API: used when an API key or auth token is configured. The system prompt is
  * cached (see `cachedSystem`); the user message is not, because it differs every call.
  */
-export async function* viaApi(system, user, { client = new Anthropic() } = {}) {
+export async function* viaApi(system, user, { client = new Anthropic(), effort = "medium" } = {}) {
   const stream = client.beta.messages.stream({
     model: "claude-opus-5-5",
     max_tokens: 64000,
-    output_config: { effort: "medium" },
+    output_config: { effort },
     // If a safety classifier declines, the API retries on a fallback model in the same call.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -69,10 +69,10 @@ export async function* viaApi(system, user, { client = new Anthropic() } = {}) {
 }
 
 /** No API credentials: use the local Claude Code CLI and its own login. */
-export async function* viaCli(system, user) {
+export async function* viaCli(system, user, { effort = "medium" } = {}) {
   const child = spawn(
     "claude",
-    ["-p", "--system-prompt", promptText(system), "--tools", "", "--restricted", "--strict-mcp-config", "--model", "opus",
+    ["-p", "--system-prompt", promptText(system), "--tools", "", "--restricted", "--strict-mcp-config", "--model", "opus", "--effort", effort,
       "--output-format", "stream-json", "--verbose", "--include-partial-messages",
       // Text and pictures together go in as one message of content blocks.
       ...(typeof user === "string" ? [] : ["--input-format", "stream-json"])],
@@ -113,12 +113,12 @@ export async function* viaCli(system, user) {
  * blocks with the same cache breakpoints as on the Claude API (OpenRouter passes them to
  * Anthropic's models; other models ignore them or cache on their own).
  */
-export async function* viaOpenRouter(system, user, { fetch } = {}) {
+export async function* viaOpenRouter(system, user, { fetch, effort = "medium" } = {}) {
   const response = await post("/chat/completions", {
     model: writingModel(),
     stream: true,
     max_tokens: 64000,
-    reasoning: { effort: "medium" },
+    reasoning: { effort },
     usage: { include: true },
     messages: [
       { role: "system", content: cachedSystem(system) },
@@ -148,8 +148,13 @@ export function generatorName() {
   return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? "the Claude API" : "the Claude CLI";
 }
 
-/** The model's reply to `user` under `system`, as text chunks, from whichever is in use. */
-export function generate(system, user) {
-  if (openRouterKey()) return viaOpenRouter(system, user);
-  return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? viaApi(system, user) : viaCli(system, user);
+/**
+ * The model's reply to `user` under `system`, as text chunks, from whichever is in use.
+ * `effort` is how long the model may think before it writes: "low" for a narrow task
+ * with a short answer, "medium" (the default) for writing a film.
+ */
+export function generate(system, user, { effort } = {}) {
+  const options = effort ? { effort } : {};
+  if (openRouterKey()) return viaOpenRouter(system, user, options);
+  return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? viaApi(system, user, options) : viaCli(system, user, options);
 }

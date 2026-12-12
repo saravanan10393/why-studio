@@ -1,37 +1,250 @@
-/* The top bar: brand, the list of videos, New video and Export. */
+/* The top bar: the logo, what is open, the films menu, New video and Export. */
 .bar {
   grid-area: bar;
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  background: var(--surface);
+  gap: 10px;
+  padding: 0 14px;
+  background: rgba(14, 15, 18, 0.82);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
+}
+
+/* A hair of the logo's colours under the bar. */
+.bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f7c24b 18%, #ff7d55 42%, #8f6bff 70%, transparent);
+  opacity: 0.55;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
+  gap: 10px;
+  padding: 4px 8px 4px 2px;
+  color: var(--text);
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
 }
 
+.brand:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.logo {
+  display: block;
+  filter: drop-shadow(0 3px 10px rgba(255, 125, 85, 0.35));
+  transition: transform 0.25s ease;
+}
+
+.brand:hover:not(:disabled) .logo {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.wordmark {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  background: linear-gradient(100deg, #f7c24b, #ff7d55);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.wordmark b {
+  margin-left: 1px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+}
+
+/* A small mark for other places (the home page's tag). */
 .mark {
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  background: linear-gradient(135deg, var(--accent), #f0603c);
+  background: linear-gradient(135deg, #f7c24b, #ff7d55 55%, #8f6bff);
 }
 
-.projects {
-  max-width: 300px;
-  padding: 6px 10px;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 7px;
+/* What is open or being made. */
+.now {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.now-sep {
+  color: var(--line);
+  font-size: 18px;
+}
+
+.now strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.now small {
+  flex: none;
+  color: var(--muted);
+}
+
+.now-live .live-dot {
+  margin: 0 4px 1px 0;
 }
 
 .grow {
   flex: 1;
+}
+
+.bar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.bar-button:hover:not(:disabled),
+.bar-button[aria-expanded="true"] {
+  background: var(--raised);
+  border-color: var(--line);
+}
+
+.bar-button .count {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+  background: var(--raised);
+  border-radius: 999px;
+}
+
+.bar-button .plus {
+  color: var(--accent);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.bar-export {
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+/* The films menu. */
+.films-menu {
+  position: relative;
+}
+
+.films-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 380px;
+  max-height: min(70vh, 560px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: story-in 0.18s ease-out;
+}
+
+.films-list input {
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  color: var(--text);
+  font: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+.films-list input:focus {
+  border-color: var(--accent);
+}
+
+.films-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.films-list li button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.films-list li button:hover,
+.films-list li button.on {
+  background: var(--raised);
+}
+
+.films-thumb {
+  grid-row: 1 / span 2;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+  border-radius: 5px;
+}
+
+.films-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.films-title {
+  align-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.films-list small {
+  align-self: start;
+  color: var(--muted);
+}
+
+.films-none {
+  padding: 14px 8px;
+  color: var(--muted);
 }

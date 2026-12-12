@@ -96,7 +96,7 @@ async function* writeInParallel(brief, beats, write) {
   // finished: this call stores the prompt in the cache and all of them read it. (What
   // the scenes' messages share is not marked for caching: calls that start at the same
   // moment cannot read each other's entries, so each would only pay to store it.)
-  for await (const statement of statements(write(filmPrompt(true), opening))) {
+  for await (const statement of statements(write(filmPrompt(true), opening, { effort: "low" }))) {
     // A scene written here would clash with the one written for it.
     if (/^s\d+(_|\s*=)/.test(statement)) continue;
     head += statement + "\n";

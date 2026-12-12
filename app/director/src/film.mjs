@@ -1,14 +1,14 @@
 // Makes a video: follows the script as it is written, previews each scene, gets the
-// media ready, has the panel written and the frames reviewed, and renders the whole.
+// media ready, has the panel written and each scene's frames checked, and renders the whole.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { writeControls } from "./agents/controls.mjs";
-import { reviewScript } from "./agents/review.mjs";
+import { mergeReviews, reviewScene } from "./agents/review.mjs";
 import { addMusic, prepareMedia } from "./media/prepare.mjs";
 import { cleanScript, declarations, openStream, parseScript } from "./openui.mjs";
 import { OUT_DIR, SCRIPTS_DIR } from "./paths.mjs";
 import { describe, queueRender, timelineOf } from "./render.mjs";
-import { lookOf } from "./script.mjs";
+import { lookOf, sceneNames } from "./script.mjs";
 import { hash } from "./util.mjs";
 
 /**
@@ -115,6 +115,30 @@ export async function makeVideo({ name, chunks, previews = false, voice = true, 
     : null;
   if (previews) watch(parsed);
   const json = path.join(SCRIPTS_DIR, `${name}.json`);
+  /** Every scene's frames looked at by the model: the changed statements of each, in order. */
+  const checkScenes = () => {
+    const look = lookOf(parsed.root);
+    const names = sceneNames(script);
+    const text = script;
+    let checked = 0;
+    return Promise.all(
+      parsed.root.props.scenes.map(async (written, index) => {
+        if (!written || !names[index]) return [];
+        try {
+          // The scene's own preview gets its media made first; here they are only looked up.
+          await started.get(hash(JSON.stringify(written)));
+          const scene = structuredClone(written);
+          if ((await prepareMedia(scene, look.style, folder, { voice, format: look.format, onPicture })).length) return [];
+          const patch = await reviewScene({ film: name, index, name: names[index], scene, look, script: text });
+          onEvent({ status: `Scenes checked: ${++checked} of ${names.length}${patch.length ? ` · scene ${index + 1} corrected` : ""}` });
+          return patch;
+        } catch (error) {
+          onEvent({ status: `Scene ${index + 1} was not checked: ${error.message.split("\n")[0]}` });
+          return [];
+        }
+      }),
+    );
+  };
   /** Pictures, narration and music for the script as it stands, and the file the renderer reads. */
   const prepare = async () => {
     const { style, format } = lookOf(parsed.root);
@@ -126,22 +150,21 @@ export async function makeVideo({ name, chunks, previews = false, voice = true, 
     }
   };
   onEvent({ status: "Getting pictures and narration ready…" });
+  // Each scene is checked as soon as its own pictures and narration are ready, all scenes
+  // side by side, while the rest of the film's media is still being made.
+  const checking = review && process.env.WHY_VIDEOS_REVIEW !== "0";
+  const checks = checking ? checkScenes() : null;
   await prepare();
-  if (review && process.env.WHY_VIDEOS_REVIEW !== "0") {
-    onEvent({ status: "Looking at the frames and fixing what is off…" });
-    try {
-      const better = await reviewScript(name, script, parsed.root, state);
-      if (better) {
-        script = better.script;
-        parsed = parseScript(script, state);
-        writeFileSync(path.join(SCRIPTS_DIR, `${name}.openui`), script + "\n");
-        onEvent({ script, status: `Review changed ${better.changed} statement${better.changed === 1 ? "" : "s"}. Getting anything new ready…` });
-        await prepare();
-      } else {
-        onEvent({ status: "Review found nothing to change." });
-      }
-    } catch (error) {
-      onEvent({ status: `The review was skipped: ${error.message.split("\n")[0]}` });
+  if (checks) {
+    const better = mergeReviews(script, await checks, state);
+    if (better) {
+      script = better.script;
+      parsed = parseScript(script, state);
+      writeFileSync(path.join(SCRIPTS_DIR, `${name}.openui`), script + "\n");
+      onEvent({ script, status: `The check changed ${better.changed} statement${better.changed === 1 ? "" : "s"}. Getting anything new ready…` });
+      await prepare();
+    } else {
+      onEvent({ status: "Every scene passed its check." });
     }
   }
   await Promise.allSettled(started.values());
