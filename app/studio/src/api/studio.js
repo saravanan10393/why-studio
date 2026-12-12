@@ -16,6 +16,13 @@ export async function makeVideo(body, onEvent) {
   await readEvents(response, onEvent);
 }
 
+/** Has a film's story written or changed, calling `onEvent` with each thing the server reports. */
+export async function makeStory(body, onEvent) {
+  const response = await postJson("/api/story", body);
+  if (!response.ok) throw new Error((await response.json()).error);
+  await readEvents(response, onEvent);
+}
+
 /** Has the panel for one scene written, calling `onEvent` with each thing the server reports. */
 export async function makeSceneControls(body, onEvent) {
   const response = await postJson("/api/scene-controls", body);

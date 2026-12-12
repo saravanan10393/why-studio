@@ -6,6 +6,8 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { scenePanels, writeSceneControls } from "./src/agents/scene-controls.mjs";
+import { writeStory } from "./src/agents/story.mjs";
+import { FORMATS } from "./src/prompts/film.mjs";
 import { editScript, generateScript } from "./src/agents/writer.mjs";
 import { makeVideo } from "./src/film.mjs";
 import { generatorName } from "./src/llm.mjs";
@@ -94,15 +96,36 @@ const routes = {
     sendJson(res, 200, { problems, scenes });
   },
 
+  // The story of a film, before the film: streams {story} as it is written in OpenUI Lang,
+  // then {done} or {error}.
+  //   { question, audience, format }          a new story
+  //   { question, story, change }             that story, changed as asked
+  "POST /api/story": async (req, res) => {
+    const { question, audience, format, story, change } = await readJson(req);
+    if (typeof question !== "string" || !question.trim()) {
+      return sendJson(res, 400, { error: "Say what the video should be about first." });
+    }
+    res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" });
+    const send = (message) => res.write(JSON.stringify(message) + "\n");
+    try {
+      const options = { audience: String(audience ?? "").trim(), format: FORMATS[format] ?? "", story: String(story ?? ""), change: String(change ?? "").trim() };
+      for await (const chunk of writeStory(question.trim(), options)) send({ story: chunk });
+      send({ done: true });
+    } catch (error) {
+      send({ error: error.message });
+    }
+    res.end();
+  },
+
   // One request makes or changes a video, and streams what happens as one JSON object per
   // line: {text} as the script is written, {scenes} and {scene} as each scene gets its
   // pictures and is rendered on its own, {panel} then {controls} as the control panel is
   // written, {timeline}, {status}, then {done} or {error}.
-  //   { question, audience, format, captions }   write a new video
+  //   { question, audience, format, captions, story }   write a new video, from the story if given
   //   { name, source, edit }      change the script as the instruction says
   //   { name, source, state }     render the script with these variable values
   "POST /api/make": async (req, res) => {
-    const { question, audience, source, name, voice, edit, state, format, captions } = await readJson(req);
+    const { question, audience, source, name, voice, edit, state, format, captions, story } = await readJson(req);
     const writing = typeof source !== "string";
     if (writing && (typeof question !== "string" || !question.trim())) {
       return sendJson(res, 400, { error: "Say what the video should be about first." });
@@ -121,9 +144,10 @@ const routes = {
         send({ script });
       }
       send({ name: slug });
+      if (writing) send({ status: typeof story === "string" && story.trim() ? "Writing the film…" : "Finding the story…" });
       const result = await makeVideo({
         name: slug,
-        chunks: writing ? generateScript(question.trim(), String(audience ?? "").trim(), { format, captions }) : [script + "\n"],
+        chunks: writing ? generateScript(question.trim(), String(audience ?? "").trim(), { format, captions, story: typeof story === "string" ? story : "", onStory: () => send({ status: "Writing the film…" }) }) : [script + "\n"],
         previews: writing || Boolean(editing),
         voice: voice !== false,
         // A new or rewritten video gets a new panel; new variable values keep the one it has.

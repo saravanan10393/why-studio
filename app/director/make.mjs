@@ -32,7 +32,7 @@ if (args.from) {
 } else {
   name = slugify(args.question);
   console.error(`Writing the script with ${generatorName()}...\n`);
-  for await (const chunk of generateScript(args.question, args.audience)) {
+  for await (const chunk of generateScript(args.question, args.audience, { onStory: (text) => console.error(`${text}\n`) })) {
     source += chunk;
     process.stderr.write(chunk);
   }

@@ -1,7 +1,8 @@
-// The stage: the player, the preview still and live canvas over it, the preview badge and the apply bar; the timeline goes in as children.
+// The stage: the player (or the film's story before there is a film), the preview still and live canvas over it, the preview badge and the apply bar; the timeline goes in as children.
+import { Storyboard } from "./Storyboard.jsx";
 
 /** `video` is the player's ref, `preview` what `useLivePreview` returns, `playing` the file the player shows. */
-export function Stage({ playing, project, busy, status, scenes, clip, setClip, tweak, setTweak, setTime, video, preview, onReset, onApply, children }) {
+export function Stage({ playing, project, busy, status, scenes, clip, setClip, story, onFilm, tweak, setTweak, setTime, video, preview, onReset, onApply, children }) {
   const { canvas, live, playingLive, sound, toggleSound, playLive, stopLive } = preview;
   return (
     <main className="stage">
@@ -30,6 +31,8 @@ export function Stage({ playing, project, busy, status, scenes, clip, setClip, t
               if (next) setClip(next.video);
             }}
           />
+        ) : story ? (
+          <Storyboard story={story} />
         ) : (
           <div className="blank">{busy ? status : "Your video appears here"}</div>
         )}
@@ -51,6 +54,15 @@ export function Stage({ playing, project, busy, status, scenes, clip, setClip, t
           </span>
         )}
       </div>
+
+      {story && !playing && (
+        <div className="storybar">
+          <span>{busy ? status : "This is the film's story. Change it in the chat, or make the video."}</span>
+          <button type="button" className="primary" onClick={onFilm} disabled={busy || story.streaming}>
+            Make the video
+          </button>
+        </div>
+      )}
 
       {tweak && (
         <div className="applybar">

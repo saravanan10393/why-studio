@@ -1,11 +1,11 @@
-// The two long jobs the server does for a video, followed event by event: making or changing it, and writing a scene's panel.
-import { makeSceneControls, makeVideo } from "../api/studio.js";
+// The long jobs the server does for a video, followed event by event: writing its story, making or changing it, and writing a scene's panel.
+import { makeSceneControls, makeStory, makeVideo } from "../api/studio.js";
 import { clock } from "../lib/format.js";
 
 /** `studio` is what `useProject` returns. */
 export function useMakeVideo(studio) {
   const { project, busy, edits, say, refresh } = studio;
-  const { setBusy, setStatus, setProject, setSource, setPanel, setScenes, setClip, setTweak, setScope, setDesigning } = studio;
+  const { setBusy, setStatus, setProject, setSource, setPanel, setScenes, setClip, setTweak, setScope, setDesigning, setStory } = studio;
 
   /** Makes or changes a video and follows what the server reports. */
   async function run(body, { fresh }) {
@@ -54,6 +54,7 @@ export function useMakeVideo(studio) {
       return;
     }
     setProject(result);
+    setStory(null);
     setSource(result.source);
     setPanel((current) => ({ text: result.controls, streaming: false, key: current.key + 1 }));
     setScenes([]);
@@ -91,5 +92,32 @@ export function useMakeVideo(studio) {
     if (failed) say("assistant", `The controls for scene ${index + 1} could not be made: ${failed}`);
   }
 
-  return { run, design };
+  /** Has the story of a new film written, or the one on show changed as `change` says. */
+  async function tell({ question, format, story, change }) {
+    setBusy(true);
+    setStatus(change ? "Changing the story…" : "Finding the story…");
+    setStory({ question, text: "", streaming: true });
+    let failed = null;
+    let written = "";
+    try {
+      await makeStory({ question, format, story, change }, (event) => {
+        if (event.story !== undefined) setStory({ question, text: (written += event.story), streaming: true });
+        if (event.error) failed = event.error;
+      });
+    } catch (error) {
+      failed = error.message;
+    }
+    setBusy(false);
+    setStatus("");
+    if (failed || !written.trim()) {
+      // A change that failed leaves the story as it was.
+      setStory(story ? { question, text: story, streaming: false } : null);
+      say("assistant", `The story could not be written: ${failed ?? "the server stopped early."}`);
+      return;
+    }
+    setStory({ question, text: written, streaming: false });
+    say("assistant", change ? "The story is changed. Say what else to change, or make the video." : "Here is the story. Say what to change, or make the video.");
+  }
+
+  return { run, design, tell };
 }

@@ -13,9 +13,9 @@ import { compose, declared } from "./lib/panel.js";
 
 export function App() {
   const studio = useProject();
-  const { projects, project, messages, busy, status, source, panel, scenes, clip, tweak, scope, designing, edits } = studio;
+  const { projects, project, messages, busy, status, source, panel, scenes, clip, tweak, scope, designing, edits, story } = studio;
   const { setClip, setTweak, setScope, setStatus, say, open, startNew, reset } = studio;
-  const { run, design } = useMakeVideo(studio);
+  const { run, design, tell } = useMakeVideo(studio);
   const [input, setInput] = useState("");
   const [tab, setTab] = useState("controls");
   const [format, setFormat] = useState("landscape");
@@ -35,7 +35,16 @@ export function App() {
     setInput("");
     say("user", words);
     if (project) run({ name: project.name, source, edit: words, state: tweak?.state }, { fresh: false });
-    else run({ question: words, format, captions }, { fresh: true });
+    // A new film starts with its story; words said while a story is on show change it.
+    else if (story) tell({ question: story.question, format, story: story.text, change: words });
+    else tell({ question: words, format });
+  }
+
+  /** Makes the film of the story on show. */
+  function film() {
+    if (!story || story.streaming || busy) return;
+    say("assistant", "Making the video from this story…");
+    run({ question: story.question, format, captions, story: story.text }, { fresh: true });
   }
 
   function apply() {
@@ -83,6 +92,7 @@ export function App() {
         busy={busy}
         status={status}
         project={project}
+        story={story}
         format={format}
         setFormat={setFormat}
         captions={captions}
@@ -100,6 +110,8 @@ export function App() {
         scenes={scenes}
         clip={clip}
         setClip={setClip}
+        story={story}
+        onFilm={film}
         tweak={tweak}
         setTweak={setTweak}
         setTime={setTime}

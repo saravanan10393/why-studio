@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { CAPTIONS, FORMATS, IDEAS } from "../lib/constants.js";
 
-export function Chat({ messages, busy, status, project, format, setFormat, captions, setCaptions, input, setInput, send }) {
+export function Chat({ messages, busy, status, project, story, format, setFormat, captions, setCaptions, input, setInput, send }) {
   const chatEnd = useRef(null);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function Chat({ messages, busy, status, project, format, setFormat, capti
         <textarea
           rows={2}
           value={input}
-          placeholder={project ? "Say what to change…" : "Describe the video you want…"}
+          placeholder={project ? "Say what to change…" : story ? "Say what to change in the story…" : "Describe the video you want…"}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
@@ -76,7 +76,7 @@ export function Chat({ messages, busy, status, project, format, setFormat, capti
           }}
         />
         <button type="submit" className="primary" disabled={busy || !input.trim()}>
-          {project ? "Change" : "Create"}
+          {project || story ? "Change" : "Create"}
         </button>
       </form>
     </aside>

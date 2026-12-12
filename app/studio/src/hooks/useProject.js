@@ -13,6 +13,8 @@ export function useProject() {
   const [panel, setPanel] = useState({ text: "", streaming: false, key: 0 });
   const [scenes, setScenes] = useState([]);
   const [clip, setClip] = useState(null);
+  // The story of a film that is not made yet: { question, text, streaming }.
+  const [story, setStory] = useState(null);
   const [tweak, setTweak] = useState(null); // { state, frame, pending, hidden, range }
   // Which panel is open: the whole film's, or one scene's (its index).
   const [scope, setScope] = useState("film");
@@ -46,6 +48,7 @@ export function useProject() {
     setTweak(null);
     edits.current = {};
     setScope("film");
+    setStory(null);
     if (chat) setMessages(chat);
   }
 
@@ -61,6 +64,7 @@ export function useProject() {
     setScope("film");
     setMessages([]);
     setStatus("");
+    setStory(null);
   }
 
   /** Puts the controls back to what the video file has. */
@@ -88,6 +92,8 @@ export function useProject() {
     setScenes,
     clip,
     setClip,
+    story,
+    setStory,
     tweak,
     setTweak,
     scope,
