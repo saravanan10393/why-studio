@@ -1,8 +1,9 @@
 // The chat column: the conversation, starting ideas, format and caption options for a new video, and the composer.
 import { useEffect, useRef } from "react";
 import { CAPTIONS, FORMATS, IDEAS } from "../lib/constants.js";
+import { Setup } from "./Setup.jsx";
 
-export function Chat({ messages, busy, status, project, story, format, setFormat, captions, setCaptions, input, setInput, send }) {
+export function Chat({ messages, busy, status, project, story, setup, onCheckSetup, format, setFormat, captions, setCaptions, input, setInput, send }) {
   const chatEnd = useRef(null);
 
   useEffect(() => {
@@ -12,7 +13,8 @@ export function Chat({ messages, busy, status, project, story, format, setFormat
   return (
     <aside className="chat">
       <div className="messages">
-        {messages.length === 0 && (
+        {messages.length === 0 && setup && !setup.ready && <Setup setup={setup} onCheck={onCheckSetup} />}
+        {messages.length === 0 && (!setup || setup.ready) && (
           <div className="welcome">
             <h2>What should we make?</h2>
             <p>Describe a video. It is written scene by scene, and each scene plays as soon as it is ready.</p>
@@ -75,7 +77,7 @@ export function Chat({ messages, busy, status, project, story, format, setFormat
             }
           }}
         />
-        <button type="submit" className="primary" disabled={busy || !input.trim()}>
+        <button type="submit" className="primary" disabled={busy || !input.trim() || (!project && setup && !setup.ready)}>
           {project || story ? "Change" : "Create"}
         </button>
       </form>

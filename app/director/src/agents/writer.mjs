@@ -1,5 +1,5 @@
 // The agent that writes a film's script from a question, and changes one as asked.
-import { generatorName, viaApi, viaCli } from "../llm.mjs";
+import { generate } from "../llm.mjs";
 import { cleanScript, openui } from "../openui.mjs";
 import { FORMATS, filmPrompt } from "../prompts/film.mjs";
 import { storyBeats, storyText, writeStory } from "./story.mjs";
@@ -12,7 +12,6 @@ import { storyBeats, storyText, writeStory } from "./story.mjs";
  * and `options.captions` are what the maker picked, if anything.
  */
 export async function* generateScript(request, audience = "", { format, captions, story = "", onStory = () => {} } = {}) {
-  const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
   if (!story && process.env.WHY_VIDEOS_STORY !== "0") {
     try {
       for await (const chunk of writeStory(request, { audience, format: FORMATS[format] ?? "" })) story += chunk;
@@ -30,7 +29,7 @@ export async function* generateScript(request, audience = "", { format, captions
     treatment ? `The creative director's story follows. Film it: keep its hook, motif, reveal and last image, its scene order and its narration, and choose the layers that show each scene best. Where it asks for something the components cannot do, do the nearest thing that looks good.\n\n${treatment}` : "",
   ].filter(Boolean).join("\n");
   const beats = treatment && process.env.WHY_VIDEOS_PARALLEL !== "0" ? storyBeats(story) : [];
-  if (beats.length > 1) yield* writeInParallel(generate, brief, beats);
+  if (beats.length > 1) yield* writeInParallel(brief, beats);
   else yield* generate(filmPrompt(), brief);
 }
 
@@ -83,7 +82,7 @@ async function* together(generators) {
  * s1_..., so that scenes written apart cannot clash; a scene's Scene statement is sent
  * last, when everything it uses has been.
  */
-async function* writeInParallel(generate, brief, beats) {
+async function* writeInParallel(brief, beats) {
   const names = beats.map((_, index) => `s${index + 1}`);
   const opening = [
     brief,
@@ -128,7 +127,6 @@ async function* writeInParallel(generate, brief, beats) {
  * their text, so their pictures and narration are reused. Returns the merged script.
  */
 export async function editScript(source, instruction, onText = () => {}) {
-  const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
   const user = `This is the current program:\n\n${cleanScript(source)}\n\nChange it as follows, replying with only the statements that change:\n${instruction}`;
   let patch = "";
   for await (const chunk of generate(filmPrompt(true), user)) {

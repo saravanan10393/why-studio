@@ -137,3 +137,45 @@
   border: 1px solid var(--line);
   border-radius: 9px;
 }
+
+.setup h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.setup p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.setup ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.setup li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--good);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.setup li.missing {
+  border-left-color: var(--bad);
+}
+
+.setup li.ok span {
+  color: var(--muted);
+}
+
+.setup .setup-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+}

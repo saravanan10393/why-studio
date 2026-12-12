@@ -1,6 +1,8 @@
-// Narration: a scene's words spoken into a WAV file (`say` on a Mac, `espeak-ng`
-// elsewhere), with the time of each sentence.
+// Narration: a scene's words spoken into a WAV file, with the time of each sentence. The
+// voice is OpenRouter's when a voice model is chosen (WHY_VIDEOS_TTS_MODEL), else `say`
+// on a Mac and `espeak-ng` elsewhere.
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { openRouterKey, post, voiceModel } from "../openrouter.mjs";
 import { run } from "../util.mjs";
 
 /** The sound data and format of a WAV file written by `say`. */
@@ -33,8 +35,14 @@ export async function speak(text, file) {
 }
 
 /** One sentence into a WAV file: `say` on a Mac, `espeak-ng` elsewhere. */
-function speakSentence(sentence, part) {
+async function speakSentence(sentence, part) {
   const voice = process.env.WHY_VIDEOS_VOICE;
+  if (openRouterKey() && voiceModel()) {
+    const response = await post("/audio/speech", { model: voiceModel(), input: sentence, ...(voice ? { voice } : {}), response_format: "mp3" });
+    writeFileSync(`${part}.mp3`, Buffer.from(await response.arrayBuffer()));
+    // Every sentence becomes the same plain WAV, whatever the voice model sends.
+    return run("ffmpeg", ["-v", "error", "-y", "-i", `${part}.mp3`, "-ac", "1", "-ar", "44100", "-c:a", "pcm_s16le", part]).finally(() => rmSync(`${part}.mp3`, { force: true }));
+  }
   if (process.platform === "darwin") return run("say", [...(voice ? ["-v", voice] : []), "-o", part, "--data-format=LEI16@44100", ` ${sentence}`]);
   return run("espeak-ng", [...(voice ? ["-v", voice] : []), "-w", part, sentence]);
 }

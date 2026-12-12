@@ -2,7 +2,7 @@
 // reveal and the scenes. It writes the story in OpenUI Lang, which the studio draws as it
 // arrives; the writer gets the same story as plain text.
 import { storyLibrary, studioOpenUI } from "../controls-library.mjs";
-import { generatorName, viaApi, viaCli } from "../llm.mjs";
+import { generate } from "../llm.mjs";
 import { cleanScript } from "../openui.mjs";
 import { storyPrompt } from "../prompts/story.mjs";
 
@@ -11,7 +11,6 @@ import { storyPrompt } from "../prompts/story.mjs";
  * that story rewritten as the change says.
  */
 export async function* writeStory(request, { audience = "", format = "", story = "", change = "" } = {}) {
-  const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
   const user = [
     `The film is about: ${request}`,
     audience ? `It is for: ${audience}` : "",

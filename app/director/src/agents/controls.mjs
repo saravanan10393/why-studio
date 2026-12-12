@@ -1,5 +1,5 @@
 // The agent that writes the control panel shown beside a video.
-import { generatorName, viaApi, viaCli } from "../llm.mjs";
+import { generate } from "../llm.mjs";
 import { cleanScript, declarations } from "../openui.mjs";
 import { controlsPrompt } from "../prompts/controls.mjs";
 
@@ -13,7 +13,6 @@ import { controlsPrompt } from "../prompts/controls.mjs";
 export async function* writeControls(script, defaults, note = "") {
   // A scene's own variables (`$sc_…`) belong to that scene's panel.
   const declared = declarations(Object.fromEntries(Object.entries(defaults).filter(([name]) => !name.startsWith("$sc_"))));
-  const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
   const user = [
     note ? `What the user asked for: ${note}` : "",
     `The video program:\n\n${cleanScript(script)}`,

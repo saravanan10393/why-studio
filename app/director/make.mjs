@@ -3,6 +3,7 @@
 //
 //   node app/director/make.mjs "How do birds fly?" [--for "curious adults"] [--draft] [--no-voice]
 //   node app/director/make.mjs --from scripts/birds.openui      # re-render an edited script
+import "./src/env.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { generateScript } from "./src/agents/writer.mjs";

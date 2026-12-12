@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The studio's server: serves the web app (app/studio/dist), makes and changes videos, and
 // streams what happens.   node app/director/server.mjs   ->  http://localhost:5190
+import "./src/env.mjs";
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
@@ -11,6 +12,7 @@ import { FORMATS } from "./src/prompts/film.mjs";
 import { editScript, generateScript } from "./src/agents/writer.mjs";
 import { makeVideo } from "./src/film.mjs";
 import { generatorName } from "./src/llm.mjs";
+import { checkSetup, setupReport } from "./src/setup.mjs";
 import { bakeState, declarations, parseScript } from "./src/openui.mjs";
 import { OUT_DIR, SCRIPTS_DIR, slugify } from "./src/paths.mjs";
 import { playLive, tweakFrame } from "./src/render.mjs";
@@ -88,6 +90,9 @@ function listProjects() {
 }
 
 const routes = {
+  // What the app needs and whether this machine has it, for the studio's setup screen.
+  "GET /api/setup": (req, res) => sendJson(res, 200, checkSetup()),
+
   "GET /api/videos": (req, res) => sendJson(res, 200, { videos: listProjects(), generator: generatorName() }),
 
   "POST /api/check": async (req, res) => {
@@ -229,5 +234,7 @@ createServer(async (req, res) => {
     else sendJson(res, 500, { error: error.message });
   }
 }).listen(PORT, "127.0.0.1", () => {
+  const setup = checkSetup();
   console.log(`The studio is running at http://localhost:${PORT} (scripts written with ${generatorName()})`);
+  if (!setup.ready) console.log(`\nNot everything it needs is in place:\n${setupReport(setup)}`);
 });

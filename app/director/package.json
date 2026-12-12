@@ -9,6 +9,7 @@
   "scripts": {
     "web": "node server.mjs",
     "make": "node make.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "setup": "node setup.mjs"
   }
 }

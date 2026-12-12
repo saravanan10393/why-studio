@@ -1,7 +1,8 @@
-// Pictures, generated through the Codex CLI.
-import { copyFileSync, existsSync, readdirSync, renameSync } from "node:fs";
+// Pictures: through OpenRouter when its key is set, else through the Codex CLI.
+import { copyFileSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { openRouterKey, pictureModel, post } from "../openrouter.mjs";
 import { run } from "../util.mjs";
 
 // The Codex agent only has to call its image tool, so a small fast model does it.
@@ -18,7 +19,26 @@ const FRAMING = {
   square: "Square 1:1 image.",
 };
 
-export async function generatePicture(prompt, file, format = "landscape") {
+const ASPECT = { landscape: "16:9", portrait: "9:16", square: "1:1" };
+
+/** One picture through OpenRouter's image models, saved as PNG. */
+async function pictureViaOpenRouter(prompt, file, format, { fetch } = {}) {
+  const response = await post("/images", { model: pictureModel(), prompt, aspect_ratio: ASPECT[format] ?? ASPECT.landscape, response_format: "b64_json", output_format: "png" }, { fetch });
+  const picture = (await response.json()).data?.[0];
+  if (!picture?.b64_json) throw new Error("OpenRouter finished without making a picture.");
+  const bytes = Buffer.from(picture.b64_json, "base64");
+  // The renderer reads PNG; a model that ignores the format asked for is converted.
+  if (bytes.subarray(1, 4).toString("latin1") === "PNG") {
+    writeFileSync(`${file}.part`, bytes);
+  } else {
+    writeFileSync(`${file}.source`, bytes);
+    await run("ffmpeg", ["-v", "error", "-y", "-i", `${file}.source`, "-f", "image2", "-c:v", "png", `${file}.part`]).finally(() => rmSync(`${file}.source`, { force: true }));
+  }
+  renameSync(`${file}.part`, file);
+}
+
+export async function generatePicture(prompt, file, format = "landscape", options = {}) {
+  if (openRouterKey()) return pictureViaOpenRouter(prompt, file, format, options);
   const out = await run(
     "codex",
     ["exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-m", CODEX_MODEL,

@@ -65,21 +65,55 @@ components drawn with fframes, and the `openui-fframes` binary this app runs.
 
 ## Run it
 
-Needs macOS (narration uses `say`; the renderer uses Metal), Rust, Node 22+, ffmpeg, the
-`claude` CLI (or `ANTHROPIC_API_KEY`) to write scripts and the `codex` CLI to make pictures.
+Needs a Mac (the renderer uses Metal), Rust and Node 22+. ffmpeg is installed by the setup
+check in step 4 if it is missing (with Homebrew).
+
+**1. Build the renderer**, checked out next to this repository:
 
 ```sh
-# The renderer, checked out next to this repository
 git clone https://github.com/saravanan10393/openui-renderer-rs ../openui-renderer-rs
 cargo build --release --manifest-path ../openui-renderer-rs/Cargo.toml
-
-npm --prefix app/director install
-npm --prefix app/studio install && npm --prefix app/studio run build
-node app/director/server.mjs          # http://localhost:5190
 ```
 
-The app looks for the binary at `../openui-renderer-rs/target/release/openui-fframes`; set
-`OPENUI_FFRAMES_BIN` if it is somewhere else.
+**2. Install the app:**
+
+```sh
+npm --prefix app/director install
+npm --prefix app/studio install && npm --prefix app/studio run build
+```
+
+**3. Give it something to write and draw with.** Either of these works:
+
+- **The CLIs you already use.** If the `claude` CLI and the `codex` CLI are installed and
+  signed in, the app writes with the first and makes pictures with the second. Nothing to
+  configure.
+- **An OpenRouter key.** Create a file named `.env` in this folder with one line:
+
+  ```
+  OPENROUTER_API_KEY=your-key-from-https://openrouter.ai/keys
+  ```
+
+  That one key covers writing and pictures. `.env` is ignored by git.
+
+**4. Check, then start:**
+
+```sh
+npm --prefix app/director run setup     # installs ffmpeg if missing; says how to fix the rest
+node app/director/server.mjs            # http://localhost:5190
+```
+
+If something is missing, the studio's first screen says the same as the check.
+
+### Settings
+
+| Setting | What it does |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Use [OpenRouter](https://openrouter.ai) for writing and pictures. Takes precedence over the CLIs. |
+| `WHY_VIDEOS_MODEL` | The writing model on OpenRouter (default `anthropic/claude-opus-5.5`). |
+| `WHY_VIDEOS_IMAGE_MODEL` | The picture model on OpenRouter (default `openai/gpt-image-2.5-flare`). |
+| `WHY_VIDEOS_TTS_MODEL`, `WHY_VIDEOS_VOICE` | A voice model and voice on OpenRouter for narration. Without them the voice is the Mac's own. |
+| `ANTHROPIC_API_KEY` | Without an OpenRouter key: write with the Claude API instead of the CLI. |
+| `OPENUI_FFRAMES_BIN` | Where the renderer's binary is, if not in `../openui-renderer-rs`. |
 
 From the command line:
 

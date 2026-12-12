@@ -1,7 +1,7 @@
 // The agent that checks the frames of a film it wrote and corrects the script.
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { generatorName, viaApi, viaCli } from "../llm.mjs";
+import { generate } from "../llm.mjs";
 import { cleanScript, openui, parseScript } from "../openui.mjs";
 import { SCRIPTS_DIR } from "../paths.mjs";
 import { filmPrompt } from "../prompts/film.mjs";
@@ -31,7 +31,6 @@ export async function reviewScript(name, script, root, state) {
       content.push({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(file).toString("base64") } });
     });
     content.push({ type: "text", text: REVIEW_BRIEF });
-    const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
     let patch = "";
     for await (const chunk of generate(filmPrompt(true), content)) patch += chunk;
     patch = cleanScript(patch);

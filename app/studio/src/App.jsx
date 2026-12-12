@@ -13,7 +13,7 @@ import { compose, declared } from "./lib/panel.js";
 
 export function App() {
   const studio = useProject();
-  const { projects, project, messages, busy, status, source, panel, scenes, clip, tweak, scope, designing, edits, story } = studio;
+  const { projects, project, messages, busy, status, source, panel, scenes, clip, tweak, scope, designing, edits, story, setup, checkSetup } = studio;
   const { setClip, setTweak, setScope, setStatus, say, open, startNew, reset } = studio;
   const { run, design, tell } = useMakeVideo(studio);
   const [input, setInput] = useState("");
@@ -93,6 +93,8 @@ export function App() {
         status={status}
         project={project}
         story={story}
+        setup={setup}
+        onCheckSetup={checkSetup}
         format={format}
         setFormat={setFormat}
         captions={captions}

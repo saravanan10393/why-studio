@@ -1,7 +1,7 @@
 // The agent that writes the panel of one scene, and the panels stored per video.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { generatorName, viaApi, viaCli } from "../llm.mjs";
+import { generate } from "../llm.mjs";
 import { cleanScript, openui, parseScript } from "../openui.mjs";
 import { SCRIPTS_DIR } from "../paths.mjs";
 import { FORMATS, systemPrompt } from "../prompts/film.mjs";
@@ -38,7 +38,6 @@ export async function* writeSceneControls({ name, index, state = {} }) {
   if (!scene) throw new Error("That scene is not in the script.");
   const before = parseScript(source, state);
   if (!before.root) throw new Error(before.problems.join("\n"));
-  const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
   const user = [
     `For reference, this is how the film library is written:\n\n${systemPrompt()}`,
     `The whole video program:\n\n${source}`,

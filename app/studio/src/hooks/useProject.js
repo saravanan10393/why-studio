@@ -1,10 +1,13 @@
 // The video being worked on: its state, the conversation about it, and opening, clearing and resetting it.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchVideos } from "../api/studio.js";
+import { fetchSetup, fetchVideos } from "../api/studio.js";
 import { saveChat } from "../lib/chatHistory.js";
 
 export function useProject() {
   const [projects, setProjects] = useState([]);
+  // What is missing before a film can be made: null until known, then { ready, checks }.
+  const [setup, setSetup] = useState(null);
+  const checkSetup = useCallback(() => fetchSetup().then(setSetup).catch(() => {}), []);
   const [project, setProject] = useState(null);
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -31,7 +34,8 @@ export function useProject() {
 
   useEffect(() => {
     refresh().catch(() => setStatus("The studio's server is not answering."));
-  }, [refresh]);
+    checkSetup();
+  }, [refresh, checkSetup]);
 
   useEffect(() => {
     if (project && messages.length) saveChat(project.name, messages);
@@ -76,6 +80,8 @@ export function useProject() {
 
   return {
     projects,
+    setup,
+    checkSetup,
     project,
     setProject,
     messages,

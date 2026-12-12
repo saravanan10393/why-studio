@@ -3,6 +3,11 @@ import { readEvents } from "./events.js";
 
 const postJson = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
+/** What the app needs and whether this machine has it: `{ ready, checks }`. */
+export async function fetchSetup() {
+  return (await fetch("/api/setup")).json();
+}
+
 /** The videos made so far. */
 export async function fetchVideos() {
   const { videos } = await (await fetch("/api/videos")).json();

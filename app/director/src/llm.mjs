@@ -1,7 +1,9 @@
-// Talking to the model: through the Claude API when credentials are configured,
-// otherwise through the local Claude Code CLI. Both stream the reply as text.
+// Talking to the model: through OpenRouter when its key is set, else through the Claude
+// API when its credentials are, else through the local Claude Code CLI. All three stream
+// the reply as text; agents call `generate` and do not care which it is.
 import { spawn } from "node:child_process";
 import Anthropic from "@anthropic-ai/sdk";
+import { content, events, openRouterKey, post, writingModel } from "./openrouter.mjs";
 
 /**
  * A system prompt is one text, or blocks ordered most stable first: `[{ text, ttl? }]`.
@@ -106,6 +108,48 @@ export async function* viaCli(system, user) {
   if (code !== 0) throw new Error(stderr.trim() || `claude exited with code ${code}`);
 }
 
+/**
+ * OpenRouter: used when OPENROUTER_API_KEY is set. The system prompt goes as content
+ * blocks with the same cache breakpoints as on the Claude API (OpenRouter passes them to
+ * Anthropic's models; other models ignore them or cache on their own).
+ */
+export async function* viaOpenRouter(system, user, { fetch } = {}) {
+  const response = await post("/chat/completions", {
+    model: writingModel(),
+    stream: true,
+    max_tokens: 64000,
+    reasoning: { effort: "medium" },
+    usage: { include: true },
+    messages: [
+      { role: "system", content: cachedSystem(system) },
+      { role: "user", content: content(user) },
+    ],
+  }, { fetch });
+  let finish = null;
+  for await (const event of events(response)) {
+    // A failure after the stream began arrives as an event, not as a status.
+    if (event.error) throw new Error(`OpenRouter: ${event.error.message ?? "the model stopped with an error"}`);
+    const choice = event.choices?.[0];
+    if (choice?.delta?.content) yield choice.delta.content;
+    if (choice?.finish_reason) finish = choice.finish_reason;
+    if (event.usage) {
+      const details = event.usage.prompt_tokens_details ?? {};
+      const read = details.cached_tokens ?? 0;
+      const written = details.cache_write_tokens ?? 0;
+      record({ input_tokens: (event.usage.prompt_tokens ?? 0) - read - written, cache_read_input_tokens: read, cache_creation_input_tokens: written, output_tokens: event.usage.completion_tokens ?? 0 });
+    }
+  }
+  if (finish === "content_filter") throw new Error("The model declined this question.");
+}
+
+/** Which of the three is in use, for messages. */
 export function generatorName() {
+  if (openRouterKey()) return `OpenRouter (${writingModel()})`;
   return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? "the Claude API" : "the Claude CLI";
+}
+
+/** The model's reply to `user` under `system`, as text chunks, from whichever is in use. */
+export function generate(system, user) {
+  if (openRouterKey()) return viaOpenRouter(system, user);
+  return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? viaApi(system, user) : viaCli(system, user);
 }
