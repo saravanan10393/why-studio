@@ -1,0 +1,10 @@
+{
+  "name": "why-studio",
+  "private": true,
+  "description": "Ask why, watch the answer: explainer films written in OpenUI Lang and rendered natively in Rust.",
+  "scripts": {
+    "setup": "sh setup.sh",
+    "start": "node app/director/server.mjs",
+    "test": "npm --prefix app/director test"
+  }
+}

@@ -73,44 +73,39 @@ components drawn with fframes, and the `openui-fframes` binary this app runs.
 
 ## Run it
 
-Needs a Mac (the renderer uses Metal), Rust and Node 22+. ffmpeg is installed by the setup
-check in step 4 if it is missing (with Homebrew).
+You need a Mac (the renderer draws with Metal), [Node 22+](https://nodejs.org) and
+[Rust](https://rustup.rs).
 
-**1. Build the renderer**, checked out next to this repository:
+```sh
+git clone https://github.com/saravanan10393/why-studio
+cd why-studio
+npm run setup     # builds the renderer and the app, installs ffmpeg if missing, checks the rest
+npm start         # http://localhost:5190
+```
+
+`npm run setup` ends with a checklist. The one thing it cannot do for you is choose what
+the app writes and draws with. Pick one:
+
+| Option | What to do |
+| --- | --- |
+| **Claude and Codex CLIs** | Nothing, if `claude` and `codex` are installed and signed in. Claude writes, Codex makes the pictures. |
+| **An OpenRouter key** | Create a file named `.env` in this folder containing `OPENROUTER_API_KEY=your-key` ([get one](https://openrouter.ai/keys)). One key covers writing and pictures. `.env` is ignored by git. |
+
+Narration uses the Mac's own voice, so it needs no setup. If anything is missing, the
+studio's first screen shows the same checklist as `npm run setup`.
+
+<details>
+<summary>What <code>npm run setup</code> does, step by step</summary>
 
 ```sh
 git clone https://github.com/saravanan10393/openui-renderer-rs ../openui-renderer-rs
 cargo build --release --manifest-path ../openui-renderer-rs/Cargo.toml
-```
-
-**2. Install the app:**
-
-```sh
 npm --prefix app/director install
 npm --prefix app/studio install && npm --prefix app/studio run build
+npm --prefix app/director run setup     # installs ffmpeg with Homebrew if missing, then checks
 ```
 
-**3. Give it something to write and draw with.** Either of these works:
-
-- **The CLIs you already use.** If the `claude` CLI and the `codex` CLI are installed and
-  signed in, the app writes with the first and makes pictures with the second. Nothing to
-  configure.
-- **An OpenRouter key.** Create a file named `.env` in this folder with one line:
-
-  ```
-  OPENROUTER_API_KEY=your-key-from-https://openrouter.ai/keys
-  ```
-
-  That one key covers writing and pictures. `.env` is ignored by git.
-
-**4. Check, then start:**
-
-```sh
-npm --prefix app/director run setup     # installs ffmpeg if missing; says how to fix the rest
-node app/director/server.mjs            # http://localhost:5190
-```
-
-If something is missing, the studio's first screen says the same as the check.
+</details>
 
 ### Settings
 
@@ -128,7 +123,7 @@ From the command line:
 ```sh
 node app/director/make.mjs "How do birds fly?"                  # write and render a video
 node app/director/make.mjs --from scripts/how-do-birds-fly.openui   # render a script as it is
-npm --prefix app/director test
+npm test
 ```
 
 More: [docs/features.md](docs/features.md).
