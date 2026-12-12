@@ -1,4 +1,4 @@
-// The bridge to OpenUI Lang, which is done in Rust (`why-videos openui prompt|parse|
+// The bridge to OpenUI Lang, which is done in Rust (`openui-fframes openui prompt|parse|
 // stream|merge`): parsing a script, parsing it as it streams in, and the small edits
 // made to a script's text.
 //
@@ -10,7 +10,7 @@ import { BINARY } from "./paths.mjs";
 
 /** Runs one OpenUI Lang command of the Rust binary: JSON in, text out. */
 export function openui(command, input) {
-  if (!existsSync(BINARY)) throw new Error("Renderer not built yet. Run: cargo build --release");
+  if (!existsSync(BINARY)) throw new Error(`The renderer is not at ${BINARY}. Check out openui-renderer-rs next to this repository and run cargo build --release there, or set OPENUI_FFRAMES_BIN.`);
   return execFileSync(BINARY, ["openui", command], { input: JSON.stringify(input), encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 }
 

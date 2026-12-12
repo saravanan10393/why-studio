@@ -20,6 +20,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The renderer is built on fframes (https://fframes.studio). Its `libav-agree-gpl` feature,
-which this project turns on for H.264 encoding, links GPL code: a binary built that way
-is distributed under the GPL. The source in this repository is MIT licensed.
+The renderer this app runs is a separate project (https://github.com/saravanan10393/openui-renderer-rs).

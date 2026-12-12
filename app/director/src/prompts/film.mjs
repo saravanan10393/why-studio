@@ -1,9 +1,7 @@
 // The film director's prompt: the rules for writing a video as an OpenUI Lang program,
 // and the words for the canvas formats. The text is tuned; change it with care.
 import { readFileSync } from "node:fs";
-import path from "node:path";
 import { openui } from "../openui.mjs";
-import { ROOT } from "../paths.mjs";
 
 const built = new Map();
 
@@ -70,7 +68,7 @@ function buildPrompt(editMode) {
         "The TitleScene, ActorScene, StepsScene, CompareScene, FactScene, QuizScene and RecapScene components are a flat cartoon style for small children. Use them only when asked for a cartoon or emoji explainer.",
       ],
       // A film of photographs and diagrams, and a short one built on 3D, a GPU shader and Lottie.
-      examples: ["example.openui", "example-3d.openui"].map((file) => readFileSync(path.join(ROOT, "examples", file), "utf8").trim()),
+      examples: ["example.openui", "example-3d.openui"].map((file) => readFileSync(new URL(`./examples/${file}`, import.meta.url), "utf8").trim()),
       editMode,
   });
 }

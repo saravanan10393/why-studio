@@ -1,5 +1,4 @@
 # Build output
-/target
 node_modules/
 app/studio/dist/
 
@@ -8,15 +7,12 @@ app/studio/dist/
 /out/
 /assets/generated/
 
-# Your own pictures, clips, sounds and models go in assets/; only the samples are kept
+# Your own pictures, clips, sounds and models go in assets/
 /assets/*
 !/assets/.gitkeep
 !/assets/README.md
-!/assets/test-sea.png
-!/assets/test-clip.mp4
 
 # Local settings
-/.cargo/
 .env
 .DS_Store
 /.baseline/
