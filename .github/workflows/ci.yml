@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The renderer needs macOS with Metal and takes long to build, so it is built locally;
+# this checks the parts that run anywhere.
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix app/studio
+      - run: npm run build --prefix app/studio
+      - run: npm ci --prefix app/director
+      - name: Check the director's syntax
+        run: find app/director -name "*.mjs" -not -path "*/node_modules/*" -print0 | xargs -0 -n1 node --check

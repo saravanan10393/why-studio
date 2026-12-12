@@ -1,0 +1,13 @@
+{
+  "name": "why-studio-director",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "scripts": {
+    "web": "node server.mjs",
+    "make": "node make.mjs"
+  }
+}

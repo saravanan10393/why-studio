@@ -1,0 +1,9 @@
+/* The studio's styles, one file per area. The order is the cascade: keep responsive.css last. */
+@import "./base.css";
+@import "./topbar.css";
+@import "./chat.css";
+@import "./stage.css";
+@import "./timeline.css";
+@import "./inspector.css";
+@import "./controls.css";
+@import "./responsive.css";

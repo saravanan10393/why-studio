@@ -1,0 +1,103 @@
+// The video being worked on: its state, the conversation about it, and opening, clearing and resetting it.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchVideos } from "../api/studio.js";
+import { saveChat } from "../lib/chatHistory.js";
+
+export function useProject() {
+  const [projects, setProjects] = useState([]);
+  const [project, setProject] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [source, setSource] = useState("");
+  const [panel, setPanel] = useState({ text: "", streaming: false, key: 0 });
+  const [scenes, setScenes] = useState([]);
+  const [clip, setClip] = useState(null);
+  const [tweak, setTweak] = useState(null); // { state, frame, pending, hidden, range }
+  // Which panel is open: the whole film's, or one scene's (its index).
+  const [scope, setScope] = useState("film");
+  // The scene whose panel is being written now, and what has arrived of it.
+  const [designing, setDesigning] = useState(null); // { index, text }
+  // Values the controls were moved to, across all panels, not rendered yet.
+  const edits = useRef({});
+
+  const refresh = useCallback(async () => {
+    const videos = await fetchVideos();
+    setProjects(videos);
+    return videos;
+  }, []);
+
+  useEffect(() => {
+    refresh().catch(() => setStatus("The studio's server is not answering."));
+  }, [refresh]);
+
+  useEffect(() => {
+    if (project && messages.length) saveChat(project.name, messages);
+  }, [project, messages]);
+
+  const say = (role, text) => setMessages((list) => [...list, { role, text }]);
+
+  function open(next, chat) {
+    setProject(next);
+    setSource(next.source);
+    setPanel((current) => ({ text: next.controls, streaming: false, key: current.key + 1 }));
+    setScenes([]);
+    setClip(null);
+    setTweak(null);
+    edits.current = {};
+    setScope("film");
+    if (chat) setMessages(chat);
+  }
+
+  function startNew() {
+    if (busy) return;
+    setProject(null);
+    setSource("");
+    setPanel((current) => ({ text: "", streaming: false, key: current.key + 1 }));
+    setScenes([]);
+    setClip(null);
+    setTweak(null);
+    edits.current = {};
+    setScope("film");
+    setMessages([]);
+    setStatus("");
+  }
+
+  /** Puts the controls back to what the video file has. */
+  function reset() {
+    edits.current = {};
+    setTweak(null);
+    setPanel((current) => ({ ...current, key: current.key + 1 }));
+  }
+
+  return {
+    projects,
+    project,
+    setProject,
+    messages,
+    say,
+    busy,
+    setBusy,
+    status,
+    setStatus,
+    source,
+    setSource,
+    panel,
+    setPanel,
+    scenes,
+    setScenes,
+    clip,
+    setClip,
+    tweak,
+    setTweak,
+    scope,
+    setScope,
+    designing,
+    setDesigning,
+    edits,
+    refresh,
+    open,
+    startNew,
+    reset,
+  };
+}

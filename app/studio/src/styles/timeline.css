@@ -1,0 +1,90 @@
+/* The strip of scenes under the player, while a film is made and once it is ready. */
+.timeline {
+  display: flex;
+  gap: 6px;
+  height: 84px;
+  flex: none;
+}
+
+.timeline-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.shot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  background: var(--raised);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.75;
+}
+
+.shot span {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.shot.on {
+  border-color: var(--accent);
+}
+
+.shot.on img,
+.shot:hover img {
+  opacity: 1;
+}
+
+.shot.making {
+  opacity: 1;
+  border-color: var(--line);
+}
+
+.shot.making.media,
+.shot.making.rendering,
+.shot.making.writing {
+  background: linear-gradient(100deg, var(--raised) 40%, #2b2f39 50%, var(--raised) 60%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.shot.making.ready {
+  border-color: var(--good);
+}
+
+.shot.making.ready.on {
+  border-color: var(--accent);
+}
+
+.shot.making.failed {
+  border-color: var(--bad);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+.shot.open {
+  outline: 2px solid #ffd84a;
+  outline-offset: -2px;
+}

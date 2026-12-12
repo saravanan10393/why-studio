@@ -1,0 +1,23 @@
+# Build output
+/target
+node_modules/
+app/studio/dist/
+
+# What the app makes while it runs: films, their media, rendered videos
+/scripts/
+/out/
+/assets/generated/
+
+# Your own pictures, clips, sounds and models go in assets/; only the samples are kept
+/assets/*
+!/assets/.gitkeep
+!/assets/README.md
+!/assets/test-sea.png
+!/assets/test-clip.mp4
+
+# Local settings
+/.cargo/
+.env
+.DS_Store
+/.baseline/
+/.verify/
