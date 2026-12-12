@@ -22,4 +22,4 @@ export const CAPTIONS = [
   { id: "word", label: "One word", hint: "One big word at a time" },
 ];
 
-export const SCENE_STATES = { writing: "Writing", media: "Pictures", rendering: "Rendering", ready: "Ready", failed: "Failed" };
+export const SCENE_STATES = { writing: "Waiting to be written", media: "Pictures and voice", rendering: "Rendering", ready: "Ready · play", failed: "Failed" };

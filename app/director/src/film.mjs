@@ -21,7 +21,8 @@ import { hash } from "./util.mjs";
  * rendered on its own as soon as they are ready, while later scenes are still being
  * written. The whole video is rendered once at the end.
  *
- * Events: {text}, {status}, {scene: {id, order, state, video?}}.
+ * Events: {text}, {status}, {scenes: [id or null for a scene not written yet]},
+ * {scene: {id, state, video?}}.
  * Returns { name, output, seconds, problems, scenes }.
  */
 export async function makeVideo({ name, chunks, previews = false, voice = true, draft = false, inherit = false, state = {}, controls = null, review = false, onEvent = () => {} }) {
@@ -62,15 +63,17 @@ export async function makeVideo({ name, chunks, previews = false, voice = true, 
   };
 
   const watch = ({ root }) => {
-    const scenes = Array.isArray(root?.props?.scenes) ? root.props.scenes.filter(Boolean) : [];
+    // The root names its scenes before they are written: one not written yet is null
+    // here, and is reported as null so that its place in the film is known at once.
+    const scenes = Array.isArray(root?.props?.scenes) ? root.props.scenes : [];
     const look = lookOf(root);
-    const ids = scenes.map((scene) => hash(JSON.stringify(scene)));
+    const ids = scenes.map((scene) => (scene ? hash(JSON.stringify(scene)) : null));
     if (ids.join() !== order.join()) {
       order = ids;
       onEvent({ scenes: ids });
     }
     scenes.forEach((scene, i) => {
-      if (!started.has(ids[i])) started.set(ids[i], preview(structuredClone(scene), ids[i], look));
+      if (scene && !started.has(ids[i])) started.set(ids[i], preview(structuredClone(scene), ids[i], look));
     });
   };
 

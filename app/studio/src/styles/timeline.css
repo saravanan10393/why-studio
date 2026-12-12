@@ -88,3 +88,59 @@
   outline: 2px solid #ffd84a;
   outline-offset: -2px;
 }
+
+/* A scene being made: its number, what is happening, and four steps (written, pictures
+   and voice, rendered, ready). */
+.shot.making b {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.shot.making span {
+  right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: transparent;
+  padding: 0 2px;
+  bottom: 14px;
+}
+
+.shot-steps {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  gap: 3px;
+}
+
+.shot-steps u {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.shot.media .shot-steps u:nth-child(-n + 1),
+.shot.rendering .shot-steps u:nth-child(-n + 2),
+.shot.ready .shot-steps u {
+  background: var(--good);
+}
+
+.shot.media .shot-steps u:nth-child(2),
+.shot.rendering .shot-steps u:nth-child(3),
+.shot.writing .shot-steps u:nth-child(1) {
+  background: var(--accent);
+  animation: story-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.shot.making.ready b {
+  color: var(--good);
+}
+
+.shot.making.ready {
+  cursor: pointer;
+}

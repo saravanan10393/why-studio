@@ -1,13 +1,24 @@
 // The stage: the player (or the film's story before there is a film), the preview still and live canvas over it, the preview badge and the apply bar; the timeline goes in as children.
+import { useEffect, useState } from "react";
 import { Storyboard } from "./Storyboard.jsx";
 
 /** `video` is the player's ref, `preview` what `useLivePreview` returns, `playing` the file the player shows. */
 export function Stage({ playing, project, busy, status, scenes, clip, setClip, story, onFilm, onStoryChange, onStoryAsk, tweak, setTweak, setTime, video, preview, onReset, onApply, children }) {
   const { canvas, live, playingLive, sound, toggleSound, playLive, stopLive } = preview;
+  // While the film is being made the stage is the player; the story is one click away.
+  const making = busy && scenes.length > 0;
+  const [lookingAtStory, setLookingAtStory] = useState(false);
+  useEffect(() => {
+    if (!making) setLookingAtStory(false);
+  }, [making]);
+  const board = story && (making ? lookingAtStory : !playing);
+  const ready = scenes.filter((scene) => scene.state === "ready").length;
   return (
     <main className="stage">
       <div className="screen">
-        {playing ? (
+        {board ? (
+          <Storyboard story={story} busy={busy} onChange={onStoryChange} onAsk={onStoryAsk} />
+        ) : playing ? (
           <video
             ref={video}
             key={playing}
@@ -31,10 +42,22 @@ export function Stage({ playing, project, busy, status, scenes, clip, setClip, s
               if (next) setClip(next.video);
             }}
           />
-        ) : story ? (
-          <Storyboard story={story} busy={busy} onChange={onStoryChange} onAsk={onStoryAsk} />
+        ) : making ? (
+          <div className="making">
+            <span className="making-ring" />
+            <strong>{story?.text.match(/Story\(\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? "Your video"}</strong>
+            <p>{status || "Writing the film…"}</p>
+            <small>
+              {ready} of {scenes.length} scenes ready. The first one plays here the moment it is rendered.
+            </small>
+          </div>
         ) : (
           <div className="blank">{busy ? status : "Your video appears here"}</div>
+        )}
+        {making && story && (
+          <button type="button" className="ghost story-toggle" onClick={() => setLookingAtStory(!lookingAtStory)}>
+            {lookingAtStory ? "Back to the video" : "View the story"}
+          </button>
         )}
         {tweak?.frame && !tweak.hidden && <img className="still" src={tweak.frame} alt="Preview with your settings" />}
         <canvas className="still live" ref={canvas} hidden={!tweak || tweak.hidden || !playingLive} />
@@ -55,9 +78,9 @@ export function Stage({ playing, project, busy, status, scenes, clip, setClip, s
         )}
       </div>
 
-      {story && !playing && (
+      {story && !playing && !making && (
         <div className="storybar">
-          <span>{busy ? status : "This is the film's story. Click anything to change it, or make the video."}</span>
+          <span>{busy ? status : "This is the film's story. Step through it, change anything, then make the video."}</span>
           <button type="button" className="primary" onClick={onFilm} disabled={busy || story.streaming}>
             Make the video
           </button>

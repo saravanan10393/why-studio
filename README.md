@@ -4,13 +4,15 @@ Make and edit videos by chatting. The video is an OpenUI Lang program, and so ar
 controls you tweak it with.
 
 - **Story first.** Say what you want. Within seconds the film's story streams onto the
-  stage as a storyboard (hook, idea, motif, reveal, and a card per scene), written in
-  OpenUI Lang. Click any text to change it, pick how a scene is shown, reorder, remove or
-  add scenes, or tap "Simpler" / "More vivid" to have one scene rewritten. No typing
-  needed.
-- **Create.** Press "Make the video". The model writes the film in OpenUI Lang, scene by
-  scene, all scenes at once. Each scene gets its pictures and narration and plays as soon as it is written,
-  while later scenes are still streaming.
+  stage as a storyboard, written in OpenUI Lang: one scene in a large frame, the whole
+  film as a strip underneath, and a Play button that steps through it like an animatic.
+  Click any text to change it, pick how a scene is shown, reorder, remove or add scenes,
+  or tap "Simpler" / "More vivid" / "Shorter" to have one scene rewritten.
+- **Create.** Press "Make the video". The film is written in OpenUI Lang, all scenes at
+  once: the Script tab shows the program streaming in, every scene has a place in the
+  strip from the first second with its progress (written, pictures and voice, rendered),
+  and each scene plays in the player the moment it is rendered. The chat lists what the
+  agents are doing, step by step.
 - **Edit.** Say what to change. The model returns only the statements that change, and
   they are merged into the program.
 - **Tweak.** The model also writes a control panel for *this* video (sliders, colour

@@ -1,13 +1,19 @@
 // The inspector column: the Controls tab (film/scene chips and the generated panel) and the Script tab.
 import { Renderer } from "@openuidev/react-lang";
+import { useEffect, useRef } from "react";
 import { library } from "../openui/library.jsx";
 
 /**
  * `response` is the panel on show, composed for the renderer; `panelKey` changes when the
  * panel must start again from its declared values, which remounts it.
  */
-export function Inspector({ tab, setTab, project, busy, scope, setScope, designing, response, panelKey, streaming, onState, onAction, onDesign, source }) {
+export function Inspector({ tab, setTab, project, busy, scope, setScope, designing, response, panelKey, streaming, onState, onAction, onDesign, source, writing }) {
   const statements = source.split("\n").filter((line) => /^\s*[$\w]+\s*=/.test(line)).length;
+  // While the program is being written, the newest statement stays in view.
+  const code = useRef(null);
+  useEffect(() => {
+    if (writing && code.current) code.current.scrollTop = code.current.scrollHeight;
+  }, [source, writing, tab]);
   return (
     <aside className="inspector">
       <div className="tabs">
@@ -16,6 +22,7 @@ export function Inspector({ tab, setTab, project, busy, scope, setScope, designi
         </button>
         <button type="button" className={tab === "script" ? "on" : ""} onClick={() => setTab("script")}>
           Script
+          {writing && <i className="live-dot" title="Being written now" />}
         </button>
       </div>
       <div className="inspector-body" hidden={tab !== "controls"}>
@@ -54,13 +61,23 @@ export function Inspector({ tab, setTab, project, busy, scope, setScope, designi
         )}
       </div>
       <div className="inspector-body" hidden={tab !== "script"}>
+        {writing && (
+          <p className="streaming">
+            <i className="live-dot" />
+            Streaming OpenUI Lang · {statements} {statements === 1 ? "statement" : "statements"}
+            <small>Each scene is drawn the moment its statement arrives.</small>
+          </p>
+        )}
         {source ? (
           <>
-            <p className="hint">OpenUI Lang · {statements} statements. This is the whole video.</p>
-            <pre className="source">{source}</pre>
+            {!writing && <p className="hint">OpenUI Lang · {statements} statements. This is the whole video.</p>}
+            <pre className={writing ? "source writing" : "source"} ref={code}>
+              {source}
+              {writing && <span className="caret" />}
+            </pre>
           </>
         ) : (
-          <p className="hint">The video's program appears here as it is written.</p>
+          <p className="hint">{writing ? "The model is planning the film's look. The first statements arrive in a moment…" : "The video's program appears here as it is written."}</p>
         )}
       </div>
     </aside>

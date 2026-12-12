@@ -93,3 +93,44 @@
 .badge button:hover {
   background: rgba(255, 255, 255, 0.18);
 }
+
+/* While the film is being made and nothing can play yet. */
+.making {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.making strong {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.making p {
+  margin: 0;
+  color: var(--text);
+}
+
+.making small {
+  color: var(--muted);
+}
+
+.making-ring {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: steps-spin 0.9s linear infinite;
+}
+
+.story-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  background: rgba(11, 12, 15, 0.8);
+}

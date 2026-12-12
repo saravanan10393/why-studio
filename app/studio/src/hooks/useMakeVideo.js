@@ -49,9 +49,11 @@ export function useMakeVideo(studio) {
     let result = null;
     const log = steps();
     const states = new Map();
-    // How many scenes the story promises, so progress reads "2 of 8" from the start.
     const planned = (body.story?.match(/=\s*Beat\(/g) ?? []).length;
+    // How many scenes the story promises, so progress reads "2 of 8" from the start.
     const total = () => Math.max(planned, states.size);
+    // Every scene of the story has its place in the strip before a word is written.
+    if (fresh && planned) setScenes(Array.from({ length: planned }, (_, index) => ({ id: `place-${index}`, state: "writing" })));
     log.note(fresh ? "Writing the film's opening: its look, fonts and shared pieces…" : "Working out what has to change…");
     try {
       await makeVideo(body, (event) => {
@@ -67,7 +69,7 @@ export function useMakeVideo(studio) {
           else log.note(event.status);
         }
         if (event.scenes) {
-          for (const id of event.scenes) if (!states.has(id)) states.set(id, "writing");
+          for (const id of event.scenes) if (id && !states.has(id)) states.set(id, "writing");
           log.note(`Writing ${total()} scenes, all at once…`, "writing");
         }
         if (event.scene) {
@@ -79,7 +81,12 @@ export function useMakeVideo(studio) {
         }
         if (event.panel !== undefined) log.note("Designing a control panel for this video…", "panel");
         if (event.scenes) {
-          setScenes((current) => event.scenes.map((id) => current.find((scene) => scene.id === id) ?? { id, state: "writing" }));
+          // A scene the script has named but not written yet keeps its place.
+          const count = Math.max(event.scenes.length, planned);
+          setScenes((current) => Array.from({ length: count }, (_, index) => {
+            const id = event.scenes[index];
+            return id ? current.find((scene) => scene.id === id) ?? { id, state: "media" } : { id: `place-${index}`, state: "writing" };
+          }));
         }
         if (event.scene) {
           setScenes((current) => current.map((scene) => (scene.id === event.scene.id ? { ...scene, ...event.scene } : scene)));

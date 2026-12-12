@@ -1,5 +1,5 @@
 // The studio's page: top-level state, the actions that tie chat, player, timeline and controls together, and the layout.
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chat } from "./components/Chat.jsx";
 import { Inspector } from "./components/Inspector.jsx";
 import { Stage } from "./components/Stage.jsx";
@@ -44,6 +44,8 @@ export function App() {
   function film() {
     if (!story || story.streaming || busy) return;
     say("assistant", "Making the video from this story…");
+    // The film is an OpenUI Lang program: watch it being written.
+    setTab("script");
     run({ question: story.question, format, captions, story: story.text }, { fresh: true });
   }
 
@@ -68,6 +70,11 @@ export function App() {
     if (!busy && !project?.sceneControls?.[project.sceneNames?.[index]]) design(index);
   }
 
+  // A finished film opens on its controls.
+  useEffect(() => {
+    if (project) setTab("controls");
+  }, [project?.name]);
+
   // The panel on show: the film's, a scene's, or the scene's as it is being written.
   const sceneName = scope === "film" ? null : project?.sceneNames?.[scope];
   const streaming = scope === "film" ? panel.streaming : designing?.index === scope;
@@ -83,8 +90,13 @@ export function App() {
   // While a film is being made, the player shows its finished scenes one by one.
   const playing = clip && !project ? clip : project?.video;
 
+  // Before there is a script, the story has the whole width: no panel, no timeline.
+  const storyMode = Boolean(story) && !playing && !project && !source && !scenes.length;
+  // The film's program is arriving from the model right now.
+  const writing = busy && !project && scenes.some((scene) => scene.state === "writing");
+
   return (
-    <div className="studio">
+    <div className={storyMode ? "studio story-mode" : "studio"}>
       <TopBar projects={projects} project={project} busy={busy} onOpen={openProject} onNew={startNew} />
 
       <Chat
@@ -125,25 +137,28 @@ export function App() {
         onReset={reset}
         onApply={apply}
       >
-        <Timeline timeline={project?.timeline} scenes={scenes} clip={clip} setClip={setClip} time={time} scope={scope} onOpenScene={openScene} />
+        {!storyMode && <Timeline timeline={project?.timeline} scenes={scenes} source={source} clip={clip} setClip={setClip} time={time} scope={scope} onOpenScene={openScene} />}
       </Stage>
 
-      <Inspector
-        tab={tab}
-        setTab={setTab}
-        project={project}
-        busy={busy}
-        scope={scope}
-        setScope={setScope}
-        designing={designing}
-        response={response}
-        panelKey={panel.key}
-        streaming={streaming}
-        onState={onState}
-        onAction={onAction}
-        onDesign={design}
-        source={source}
-      />
+{!storyMode && (
+        <Inspector
+          tab={tab}
+          writing={writing}
+          setTab={setTab}
+          project={project}
+          busy={busy}
+          scope={scope}
+          setScope={setScope}
+          designing={designing}
+          response={response}
+          panelKey={panel.key}
+          streaming={streaming}
+          onState={onState}
+          onAction={onAction}
+          onDesign={design}
+          source={source}
+        />
+      )}
     </div>
   );
 }

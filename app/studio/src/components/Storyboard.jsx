@@ -9,7 +9,7 @@ import { StoryEditing, storyLibrary } from "../openui/storyLibrary.jsx";
  * changed in place.
  */
 export function Storyboard({ story, busy, onChange, onAsk }) {
-  const editing = useMemo(() => ({ editable: Boolean(onChange) && !busy && !story.streaming, onChange, onAsk }), [onChange, onAsk, busy, story.streaming]);
+  const editing = useMemo(() => ({ editable: Boolean(onChange) && !busy && !story.streaming, streaming: story.streaming, onChange, onAsk }), [onChange, onAsk, busy, story.streaming]);
   return (
     <div className="storyboard">
       <StoryEditing.Provider value={editing}>
