@@ -2594,6 +2594,7 @@ dependencies = [
 [[package]]
 name = "openui-lang"
 version = "0.1.0"
+source = "git+https://github.com/saravanan10393/openui-lang-rs#2a59542d09c7bf694753ffbf70aafaa28866704e"
 dependencies = [
  "serde",
  "serde_json",
