@@ -29,11 +29,17 @@ export async function* writeStory(request, { audience = "", format = "", story =
   if (text.trim() && !text.trim().startsWith("```")) yield text + "\n";
 }
 
+/** The scenes of a story in OpenUI Lang, in order: `[{ kind, seen, narration }]`. */
+export function storyBeats(story) {
+  const { root } = studioOpenUI.createParser(storyLibrary.toJSONSchema(), storyLibrary.root).parse(cleanScript(story));
+  return (root?.props?.beats ?? []).map((beat) => beat?.props).filter(Boolean);
+}
+
 /** A story in OpenUI Lang as the plain-text treatment the writer films; "" if it has no scenes. */
 export function storyText(story) {
   const { root } = studioOpenUI.createParser(storyLibrary.toJSONSchema(), storyLibrary.root).parse(cleanScript(story));
   const props = root?.props ?? {};
-  const beats = (props.beats ?? []).map((beat) => beat?.props).filter(Boolean);
+  const beats = storyBeats(story);
   if (!beats.length) return "";
   return [
     props.title ? `TITLE: ${props.title}` : "",

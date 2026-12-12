@@ -4,7 +4,7 @@ import path from "node:path";
 import { generatorName, viaApi, viaCli } from "../llm.mjs";
 import { cleanScript, openui, parseScript } from "../openui.mjs";
 import { SCRIPTS_DIR } from "../paths.mjs";
-import { systemPrompt } from "../prompts/film.mjs";
+import { filmPrompt } from "../prompts/film.mjs";
 import { REVIEW_BRIEF } from "../prompts/review.mjs";
 import { stills, timelineOf } from "../render.mjs";
 import { lookOf, sceneNames } from "../script.mjs";
@@ -33,7 +33,7 @@ export async function reviewScript(name, script, root, state) {
     content.push({ type: "text", text: REVIEW_BRIEF });
     const generate = generatorName() === "the Claude API" ? viaApi : viaCli;
     let patch = "";
-    for await (const chunk of generate(systemPrompt(true), content)) patch += chunk;
+    for await (const chunk of generate(filmPrompt(true), content)) patch += chunk;
     patch = cleanScript(patch);
     if (!/=/.test(patch)) return null;
     const merged = openui("merge", { source: script, patch });

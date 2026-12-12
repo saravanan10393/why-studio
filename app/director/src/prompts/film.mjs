@@ -5,7 +5,34 @@ import path from "node:path";
 import { openui } from "../openui.mjs";
 import { ROOT } from "../paths.mjs";
 
+const built = new Map();
+
+/** The prompt as one text. Built once: every call must send the same bytes to be cached. */
 export function systemPrompt(editMode = false) {
+  if (!built.has(editMode)) built.set(editMode, buildPrompt(editMode));
+  return built.get(editMode);
+}
+
+/**
+ * The prompt as blocks for the model (see llm.mjs). The writing prompt and the editing
+ * prompt are the same up to the edit rules, so the part they share (the components, the
+ * film rules, the examples) is one block and is cached once for both. An hour's lifetime:
+ * a maker comes back to a film with an edit after more than five minutes.
+ */
+export function filmPrompt(editMode = false) {
+  const text = systemPrompt(editMode);
+  const other = systemPrompt(!editMode);
+  let shared = 0;
+  while (shared < text.length && text[shared] === other[shared]) shared += 1;
+  // Whole lines only, so a change inside one line cannot move the boundary by a few bytes.
+  shared = text.lastIndexOf("\n", shared - 1) + 1;
+  return [
+    { text: text.slice(0, shared), ttl: "1h" },
+    { text: text.slice(shared), ttl: "1h" },
+  ];
+}
+
+function buildPrompt(editMode) {
   return openui("prompt", {
       preamble: [
         "You are a film director and motion designer. You write short, beautiful, realistic videos as OpenUI Lang programs, which a renderer turns into a film: 1920x1080 unless another format is asked for.",
@@ -15,7 +42,7 @@ export function systemPrompt(editMode = false) {
       ].join("\n"),
       additionalRules: [
         "Reply with the OpenUI Lang program only: no markdown fences, no commentary.",
-        "Use Scene for every scene. Use 5 to 8 scenes for 40 to 80 seconds in total, unless asked otherwise.",
+        "Use Scene for every scene. Use 5 to 8 scenes for 40 to 80 seconds in total, unless asked otherwise or a story is given: then film every scene of the story.",
         "Mix four kinds of scene so that no two neighbours look alike. Photo scene: one full-screen Picture with a KenBurns move and little or no text. Diagram scene: shows how something works with Paths that draw on (a dashed Stroke plus Animate on stroke-dashoffset), shapes, arrows and short labels, each arriving with a start time as the narration reaches it; put it over a dark gradient Rect or over a Picture with Blur and a dark Grade. Data scene: one number worth remembering as a large Counter, or bars as Rects that grow with Animate, with a short label. Type scene: three to six big words, entering one line after another, on a gradient or on a Shader: a few lines of GLSL in the Shadertoy form `void mainImage(out vec4 c, in vec2 f)` using iTime and iResolution, slow and soft (drifting colour bands, waves, glow), never busy. A fifth kind, the object scene: a Scene3D that puts the thing itself on screen in real depth, over a dark gradient or a GpuShader. Open and close on a photo scene (or open on an object scene); in between, use at least one diagram scene and one data or type scene, and never more than two photo scenes in a row. Whenever the subject has a physical object or a spatial arrangement at its heart — a planet and its light, an atom, a machine part, a building, a coin, stacks that compare amounts — one scene of the film is an object scene.",
         "Vary the camera move between Pictures. Write each Picture prompt as a photographer would brief a shot: subject, setting, light, camera angle. Never ask for words, letters or logos inside a picture.",
         "Video's style argument is one sentence that sets the look of all pictures; write it once and keep the prompts free of style words.",
@@ -35,7 +62,7 @@ export function systemPrompt(editMode = false) {
         "Craft. One idea per scene, and one focal point: the eye should know where to look within a second. Two type sizes per scene at most, the large one at least three times the small one; one heading font and one text font for the whole film; one accent colour, used for the thing that matters. Leave generous empty space: nothing closer than 60 px to another element unless they belong together. Align things to each other: shared left edges or a shared centre line, labels next to what they name, arrows that touch what they point at. Work out every coordinate: where a Text of that size and length ends, whether it crosses another layer.",
         "Motion. Nothing just appears: every element enters (FadeIn, SlideIn, a draw-on, a Counter) and the scene keeps one slow movement going for its whole length (KenBurns, a Loop drift, a Shader). Entrances follow the narration: the element arrives when its word is said, so spread start times across the scene's length rather than in the first second. Ease with easeOut or a Spring for arrivals; durations of 0.5 to 1.2 seconds. The last element is in place at least 1.5 seconds before the scene ends.",
         "Diagram and data scenes must explain something a photograph cannot: build them from at least five layers (background, the subject drawn simply, what moves, labels, an accent), not a title on a gradient.",
-        "narration is what the voice says: one or two plain sentences per scene. Give a Scene with narration no duration (write 0), so it lasts as long as the voice. Every scene is narrated, the opening and the closing included: the opening line poses the question or sets the scene, the closing line sums up in one sentence. Never leave a scene silent.",
+        "narration is what the voice says: one to three short, plain sentences per scene, in simple English a child of ten follows unless another audience is named; when a story gives the narration, use it word for word. Words on screen are as simple as the narration: the name of the thing, one number, a label of two or three words. Give a Scene with narration no duration (write 0), so it lasts as long as the voice. Every scene is narrated, the opening and the closing included: the opening line poses the question or sets the scene, the closing line sums up in one sentence. Never leave a scene silent.",
         "Give every Scene after the first a Transition, and vary them. Stagger entrances inside a scene with start times so things arrive one after another.",
         "Define a layer you reuse (such as a vignette) once as its own statement and reference it by name.",
         "Right after root, declare 5 to 8 $variables (`$name = value`, a string, number or boolean) for what the maker would most want to adjust afterwards, and use them in the scenes: the headline and closing words, title size, the main text colour and an accent colour, the heading font, how strong the camera zoom is. The tool turns them into sliders, colour pickers and text boxes. Do not put Picture prompts or narration in variables.",

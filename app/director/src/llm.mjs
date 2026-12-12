@@ -3,9 +3,49 @@
 import { spawn } from "node:child_process";
 import Anthropic from "@anthropic-ai/sdk";
 
-/** Claude API: used when an API key or auth token is configured. */
-export async function* viaApi(system, user) {
-  const client = new Anthropic();
+/**
+ * A system prompt is one text, or blocks ordered most stable first: `[{ text, ttl? }]`.
+ * Each block ends a cached prefix on the API, so two prompts that start with the same
+ * block share its cache entry. `ttl` is "1h" for a prefix that is used again after
+ * pauses of more than five minutes; without it the entry lives five minutes from its
+ * last use. The API allows four cached prefixes in a request.
+ */
+const blocksOf = (system) => (Array.isArray(system) ? system : [{ text: system }]);
+
+/** The whole prompt as one text. */
+export const promptText = (system) => blocksOf(system).map((block) => block.text).join("");
+
+/** The prompt as the API takes it, with a cache breakpoint at the end of every block. */
+export function cachedSystem(system) {
+  const blocks = blocksOf(system).filter((block) => block.text);
+  if (blocks.length > 4) throw new Error("A system prompt can have at most four cached blocks.");
+  return blocks.map(({ text, ttl }) => ({ type: "text", text, cache_control: ttl ? { type: "ephemeral", ttl } : { type: "ephemeral" } }));
+}
+
+/**
+ * What the API calls of this process have used, in tokens. `cacheRead` is the part of the
+ * prompts served from cache (billed at a fraction), `cacheWrite` the part stored for later
+ * calls (billed at a premium), `input` the rest of the prompts, at full price. A film's
+ * calls should show cacheRead many times cacheWrite; if cacheRead stays at zero, something
+ * changes the prompt's bytes between calls.
+ */
+export const usage = { calls: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
+
+function record(used) {
+  if (!used) return;
+  const call = { input: used.input_tokens ?? 0, cacheRead: used.cache_read_input_tokens ?? 0, cacheWrite: used.cache_creation_input_tokens ?? 0, output: used.output_tokens ?? 0 };
+  usage.calls += 1;
+  for (const [key, tokens] of Object.entries(call)) usage[key] += tokens;
+  if (process.env.WHY_VIDEOS_USAGE === "1") {
+    console.error(`[claude] input ${call.input}, cache read ${call.cacheRead}, cache write ${call.cacheWrite}, output ${call.output} (so far: ${JSON.stringify(usage)})`);
+  }
+}
+
+/**
+ * Claude API: used when an API key or auth token is configured. The system prompt is
+ * cached (see `cachedSystem`); the user message is not, because it differs every call.
+ */
+export async function* viaApi(system, user, { client = new Anthropic() } = {}) {
   const stream = client.beta.messages.stream({
     model: "claude-opus-5-5",
     max_tokens: 64000,
@@ -13,7 +53,7 @@ export async function* viaApi(system, user) {
     // If a safety classifier declines, the API retries on a fallback model in the same call.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system,
+    system: cachedSystem(system),
     messages: [{ role: "user", content: user }],
   });
   for await (const event of stream) {
@@ -22,6 +62,7 @@ export async function* viaApi(system, user) {
     }
   }
   const message = await stream.finalMessage();
+  record(message.usage);
   if (message.stop_reason === "refusal") throw new Error("The model declined this question.");
 }
 
@@ -29,7 +70,7 @@ export async function* viaApi(system, user) {
 export async function* viaCli(system, user) {
   const child = spawn(
     "claude",
-    ["-p", "--system-prompt", system, "--tools", "", "--restricted", "--strict-mcp-config", "--model", "opus",
+    ["-p", "--system-prompt", promptText(system), "--tools", "", "--restricted", "--strict-mcp-config", "--model", "opus",
       "--output-format", "stream-json", "--verbose", "--include-partial-messages",
       // Text and pictures together go in as one message of content blocks.
       ...(typeof user === "string" ? [] : ["--input-format", "stream-json"])],
