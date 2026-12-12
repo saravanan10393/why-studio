@@ -179,3 +179,49 @@
   margin: 10px 0 0;
   font-size: 12px;
 }
+
+/* What the agents are doing, step by step. */
+.steps {
+  margin: 0;
+  padding: 2px 4px;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 8px;
+  align-items: start;
+  animation: story-in 0.3s ease-out;
+}
+
+.steps li::before {
+  content: "✓";
+  color: var(--good);
+  font-weight: 700;
+}
+
+.steps li.doing {
+  color: var(--text);
+}
+
+.steps li.doing::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: steps-spin 0.8s linear infinite;
+}
+
+@keyframes steps-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

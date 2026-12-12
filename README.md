@@ -3,8 +3,13 @@
 Make and edit videos by chatting. The video is an OpenUI Lang program, and so are the
 controls you tweak it with.
 
-- **Create.** Say what you want. The model writes the film in OpenUI Lang, scene by
-  scene. Each scene gets its pictures and narration and plays as soon as it is written,
+- **Story first.** Say what you want. Within seconds the film's story streams onto the
+  stage as a storyboard (hook, idea, motif, reveal, and a card per scene), written in
+  OpenUI Lang. Click any text to change it, pick how a scene is shown, reorder, remove or
+  add scenes, or tap "Simpler" / "More vivid" to have one scene rewritten. No typing
+  needed.
+- **Create.** Press "Make the video". The model writes the film in OpenUI Lang, scene by
+  scene, all scenes at once. Each scene gets its pictures and narration and plays as soon as it is written,
   while later scenes are still streaming.
 - **Edit.** Say what to change. The model returns only the statements that change, and
   they are merged into the program.
@@ -27,6 +32,7 @@ browser.
 | Where | Library | Renderer |
 | --- | --- | --- |
 | The video | `Video`, `Scene`, `Picture`, `Text`, `Path`, `Shader`, `Animate`, `KenBurns`, `Transition`, `Audio` and about 50 more | [`openui-fframes`](https://github.com/saravanan10393/openui-renderer-rs): OpenUI elements to fframes scenes, in Rust |
+| The storyboard | `Story`, `Beat` | `@openuidev/react-lang` in the browser, editable in place |
 | The control panel | `Studio`, `Group`, `Slider`, `Color`, `Choice`, `Toggle`, `TextInput`, `Suggestion` | `@openuidev/react-lang` in the browser |
 
 Everything about the video's OpenUI Lang runs in Rust, through `openui-fframes openui`

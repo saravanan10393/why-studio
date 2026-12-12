@@ -18,6 +18,8 @@ export function useProject() {
   const [clip, setClip] = useState(null);
   // The story of a film that is not made yet: { question, text, streaming }.
   const [story, setStory] = useState(null);
+  // What the agents are doing right now, step by step: [{ text, done }]. Empty when idle.
+  const [activity, setActivity] = useState([]);
   const [tweak, setTweak] = useState(null); // { state, frame, pending, hidden, range }
   // Which panel is open: the whole film's, or one scene's (its index).
   const [scope, setScope] = useState("film");
@@ -100,6 +102,8 @@ export function useProject() {
     setClip,
     story,
     setStory,
+    activity,
+    setActivity,
     tweak,
     setTweak,
     scope,

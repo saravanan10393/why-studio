@@ -2,7 +2,7 @@
 import { Storyboard } from "./Storyboard.jsx";
 
 /** `video` is the player's ref, `preview` what `useLivePreview` returns, `playing` the file the player shows. */
-export function Stage({ playing, project, busy, status, scenes, clip, setClip, story, onFilm, tweak, setTweak, setTime, video, preview, onReset, onApply, children }) {
+export function Stage({ playing, project, busy, status, scenes, clip, setClip, story, onFilm, onStoryChange, onStoryAsk, tweak, setTweak, setTime, video, preview, onReset, onApply, children }) {
   const { canvas, live, playingLive, sound, toggleSound, playLive, stopLive } = preview;
   return (
     <main className="stage">
@@ -32,7 +32,7 @@ export function Stage({ playing, project, busy, status, scenes, clip, setClip, s
             }}
           />
         ) : story ? (
-          <Storyboard story={story} />
+          <Storyboard story={story} busy={busy} onChange={onStoryChange} onAsk={onStoryAsk} />
         ) : (
           <div className="blank">{busy ? status : "Your video appears here"}</div>
         )}
@@ -57,7 +57,7 @@ export function Stage({ playing, project, busy, status, scenes, clip, setClip, s
 
       {story && !playing && (
         <div className="storybar">
-          <span>{busy ? status : "This is the film's story. Change it in the chat, or make the video."}</span>
+          <span>{busy ? status : "This is the film's story. Click anything to change it, or make the video."}</span>
           <button type="button" className="primary" onClick={onFilm} disabled={busy || story.streaming}>
             Make the video
           </button>

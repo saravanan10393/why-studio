@@ -3,12 +3,25 @@ import { useEffect, useRef } from "react";
 import { CAPTIONS, FORMATS, IDEAS } from "../lib/constants.js";
 import { Setup } from "./Setup.jsx";
 
-export function Chat({ messages, busy, status, project, story, setup, onCheckSetup, format, setFormat, captions, setCaptions, input, setInput, send }) {
+/** What the agents did or are doing, one line a step: `[{ text, done }]`. */
+function Steps({ steps }) {
+  return (
+    <ul className="steps">
+      {steps.map((step, i) => (
+        <li key={i} className={step.done ? "done" : "doing"}>
+          {step.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Chat({ messages, busy, status, project, story, activity, setup, onCheckSetup, format, setFormat, captions, setCaptions, input, setInput, send }) {
   const chatEnd = useRef(null);
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ block: "end" });
-  }, [messages, status]);
+  }, [messages, status, activity]);
 
   return (
     <aside className="chat">
@@ -27,12 +40,17 @@ export function Chat({ messages, busy, status, project, story, setup, onCheckSet
             </div>
           </div>
         )}
-        {messages.map((message, i) => (
-          <div key={i} className={`message ${message.role}`}>
-            {message.text}
-          </div>
-        ))}
-        {busy && (
+        {messages.map((message, i) =>
+          message.role === "steps" ? (
+            <Steps key={i} steps={message.text.split("\n").map((text) => ({ text, done: true }))} />
+          ) : (
+            <div key={i} className={`message ${message.role}`}>
+              {message.text}
+            </div>
+          ),
+        )}
+        {busy && activity?.length > 0 && <Steps steps={activity} />}
+        {busy && !activity?.length && (
           <div className="message assistant working">
             <span className="dots" />
             {status}

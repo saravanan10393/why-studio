@@ -30,3 +30,18 @@ export function buildStoryLibrary({ defineComponent, createLibrary }, renderers 
   );
   return createLibrary({ root: STORY_ROOT, components: [Story, Beat] });
 }
+
+/**
+ * A story as OpenUI Lang, from its parts: `{ title, hook, idea, motif, reveal, lastImage,
+ * beats: [{ kind, seen, narration }] }`. This is how an edit made by hand in the
+ * storyboard becomes the same kind of text the model writes.
+ */
+export function storySource(story) {
+  const text = (value) => JSON.stringify(String(value ?? ""));
+  const names = story.beats.map((_, index) => `b${index + 1}`);
+  const last = story.lastImage ? `, ${text(story.lastImage)}` : "";
+  return [
+    `root = ${STORY_ROOT}(${["title", "hook", "idea", "motif", "reveal"].map((key) => text(story[key])).join(", ")}, [${names.join(", ")}]${last})`,
+    ...story.beats.map((beat, index) => `${names[index]} = Beat(${text(beat.kind)}, ${text(beat.seen)}, ${text(beat.narration)})`),
+  ].join("\n") + "\n";
+}

@@ -11,7 +11,7 @@ import { storyBeats, storyText, writeStory } from "./story.mjs";
  * WHY_VIDEOS_STORY=0, and `options.onStory` receives it as plain text. `options.format`
  * and `options.captions` are what the maker picked, if anything.
  */
-export async function* generateScript(request, audience = "", { format, captions, story = "", onStory = () => {} } = {}) {
+export async function* generateScript(request, audience = "", { format, captions, story = "", onStory = () => {}, write = generate } = {}) {
   if (!story && process.env.WHY_VIDEOS_STORY !== "0") {
     try {
       for await (const chunk of writeStory(request, { audience, format: FORMATS[format] ?? "" })) story += chunk;
@@ -29,8 +29,8 @@ export async function* generateScript(request, audience = "", { format, captions
     treatment ? `The creative director's story follows. Film it: keep its hook, motif, reveal and last image, its scene order and its narration, and choose the layers that show each scene best. Where it asks for something the components cannot do, do the nearest thing that looks good.\n\n${treatment}` : "",
   ].filter(Boolean).join("\n");
   const beats = treatment && process.env.WHY_VIDEOS_PARALLEL !== "0" ? storyBeats(story) : [];
-  if (beats.length > 1) yield* writeInParallel(brief, beats);
-  else yield* generate(filmPrompt(), brief);
+  if (beats.length > 1) yield* writeInParallel(brief, beats, write);
+  else yield* write(filmPrompt(), brief);
 }
 
 /** The name of a statement at the start of a line, or null if the line continues one. */
@@ -60,6 +60,9 @@ async function* statements(chunks) {
   if (current) yield current;
 }
 
+/** How many times one scene is written before the film gives up on it. */
+const SCENE_ATTEMPTS = 3;
+
 /** Everything several generators yield, in the order it arrives. */
 async function* together(generators) {
   const next = (generator, index) => generator.next().then((result) => ({ result, index }));
@@ -82,7 +85,7 @@ async function* together(generators) {
  * s1_..., so that scenes written apart cannot clash; a scene's Scene statement is sent
  * last, when everything it uses has been.
  */
-async function* writeInParallel(brief, beats) {
+async function* writeInParallel(brief, beats, write) {
   const names = beats.map((_, index) => `s${index + 1}`);
   const opening = [
     brief,
@@ -93,7 +96,7 @@ async function* writeInParallel(brief, beats) {
   // finished: this call stores the prompt in the cache and all of them read it. (What
   // the scenes' messages share is not marked for caching: calls that start at the same
   // moment cannot read each other's entries, so each would only pay to store it.)
-  for await (const statement of statements(generate(filmPrompt(true), opening))) {
+  for await (const statement of statements(write(filmPrompt(true), opening))) {
     // A scene written here would clash with the one written for it.
     if (/^s\d+(_|\s*=)/.test(statement)) continue;
     head += statement + "\n";
@@ -110,13 +113,25 @@ async function* writeInParallel(brief, beats) {
       `Write scene ${index + 1} of ${beats.length} only: the statement ${name} = Scene(...) and the statements it uses, each named ${name}_something. This scene is a ${beat.kind} scene. Seen: ${beat.seen} Narration, word for word: "${beat.narration}"`,
       `Use the opening's $variables and shared statements by name; do not declare variables, do not write root, and do not write any other scene. The scene before is ${neighbour(index - 1)}. The scene after is ${neighbour(index + 1)}. ${index ? "Give it a Transition unlike a plain cut." : "It is the first scene: it has no Transition and moves from its first frame."}`,
     ].join("\n\n");
-    let last = "";
-    for await (const statement of statements(generate(filmPrompt(true), user))) {
-      const defined = statementName(statement);
-      if (defined === name) last = statement;
-      else if (defined?.startsWith(`${name}_`)) yield statement + "\n";
+    // One scene's call failing, or ending without its Scene, must not lose the film: it
+    // is written again. Statements sent before the failure are simply defined again.
+    let failure = null;
+    for (let attempt = 0; attempt < SCENE_ATTEMPTS; attempt++) {
+      let last = "";
+      try {
+        for await (const statement of statements(write(filmPrompt(true), user))) {
+          const defined = statementName(statement);
+          if (defined === name) last = statement;
+          else if (defined?.startsWith(`${name}_`)) yield statement + "\n";
+        }
+      } catch (error) {
+        failure = error;
+        continue;
+      }
+      if (last) return yield last + "\n";
+      failure = new Error("the model did not write it");
     }
-    if (last) yield last + "\n";
+    throw new Error(`Scene ${index + 1} could not be written after ${SCENE_ATTEMPTS} tries: ${failure.message}`);
   };
   yield* together(beats.map(scene));
 }
