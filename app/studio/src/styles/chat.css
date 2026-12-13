@@ -225,3 +225,33 @@
     transform: rotate(360deg);
   }
 }
+
+/* The story is written: the call to film it, where the conversation is. */
+.story-ready {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: linear-gradient(160deg, rgba(245, 184, 61, 0.12), rgba(143, 107, 255, 0.08));
+  border: 1px solid rgba(245, 184, 61, 0.45);
+  border-radius: 12px;
+  animation: story-in 0.35s ease-out;
+}
+
+.story-ready strong {
+  font-size: 15px;
+}
+
+.story-ready span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.story-ready .primary {
+  margin-top: 4px;
+  padding: 11px 14px;
+  font-size: 15px;
+  font-weight: 650;
+}

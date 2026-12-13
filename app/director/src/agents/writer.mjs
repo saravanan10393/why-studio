@@ -95,8 +95,10 @@ async function* writeInParallel(brief, beats, write) {
   // The same prompt as the scenes' calls, which start together once this one has
   // finished: this call stores the prompt in the cache and all of them read it. (What
   // the scenes' messages share is not marked for caching: calls that start at the same
-  // moment cannot read each other's entries, so each would only pay to store it.)
-  for await (const statement of statements(write(filmPrompt(true), opening, { effort: "low" }))) {
+  // moment cannot read each other's entries, so each would only pay to store it.) It is
+  // the writing prompt, not the editing one, whose advice to keep a reply to a few
+  // statements a scene must not follow.
+  for await (const statement of statements(write(filmPrompt(), opening, { effort: "low" }))) {
     // A scene written here would clash with the one written for it.
     if (/^s\d+(_|\s*=)/.test(statement)) continue;
     head += statement + "\n";
@@ -111,7 +113,9 @@ async function* writeInParallel(brief, beats, write) {
       brief,
       `This is the program so far. It has the film's opening and no scenes yet:\n\n${head}`,
       `Write scene ${index + 1} of ${beats.length} only: the statement ${name} = Scene(...) and the statements it uses, each named ${name}_something. This scene is a ${beat.kind} scene. Seen: ${beat.seen} Narration, word for word: "${beat.narration}"`,
-      `Use the opening's $variables and shared statements by name; do not declare variables, do not write root, and do not write any other scene. The scene before is ${neighbour(index - 1)}. The scene after is ${neighbour(index + 1)}. ${index ? "Give it a Transition unlike a plain cut." : "It is the first scene: it has no Transition and moves from its first frame."}`,
+      `The result is this one scene, finished: it fills the frame, shows everything the "Seen" text names, and moves for its whole length. This reply is one part of the program, so it has no root line, and it is as long as the scene needs: a diagram, data, type or object scene usually takes 15 to 30 statements, a photo scene 5 to 10.`,
+      `Use the opening's $variables and shared statements by name; do not declare variables, do not write root, and do not write any other scene. The scene before is ${neighbour(index - 1)}. The scene after is ${neighbour(index + 1)}: give this scene a background and composition unlike both. ${index ? "Give it a Transition unlike a plain cut." : "It is the first scene: it has no Transition and moves from its first frame."}`,
+      `Before you reply, check this scene against "Check before you reply": its layer count, the size of its subject, where every Text ends, and that each element enters on its word.`,
     ].join("\n\n");
     // One scene's call failing, or ending without its Scene, must not lose the film: it
     // is written again. Statements sent before the failure are simply defined again.
@@ -119,7 +123,7 @@ async function* writeInParallel(brief, beats, write) {
     for (let attempt = 0; attempt < SCENE_ATTEMPTS; attempt++) {
       let last = "";
       try {
-        for await (const statement of statements(write(filmPrompt(true), user))) {
+        for await (const statement of statements(write(filmPrompt(), user))) {
           const defined = statementName(statement);
           if (defined === name) last = statement;
           else if (defined?.startsWith(`${name}_`)) yield statement + "\n";

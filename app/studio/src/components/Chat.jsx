@@ -16,12 +16,29 @@ function Steps({ steps }) {
   );
 }
 
-export function Chat({ messages, busy, status, project, story, activity, setup, onCheckSetup, format, setFormat, captions, setCaptions, input, setInput, send }) {
+/** The story is written: what it holds, and the button that films it. */
+function StoryReady({ story, onFilm }) {
+  const title = story.text.match(/Story\(\s*"((?:[^"\\]|\\.)*)"/)?.[1]?.replace(/\\(.)/g, "$1");
+  const scenes = (story.text.match(/^\w+\s*=\s*Beat\(/gm) ?? []).length;
+  return (
+    <div className="story-ready">
+      <strong>{title || "The story is ready"}</strong>
+      <span>
+        {scenes ? `${scenes} scenes. ` : ""}Step through it on the right, or ask for a change below. When it reads right, film it.
+      </span>
+      <button type="button" className="primary" onClick={onFilm}>
+        ▶ Make the video
+      </button>
+    </div>
+  );
+}
+
+export function Chat({ messages, busy, status, project, story, onFilm, activity, setup, onCheckSetup, format, setFormat, captions, setCaptions, input, setInput, send }) {
   const chatEnd = useRef(null);
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ block: "end" });
-  }, [messages, status, activity]);
+  }, [messages, status, activity, story?.streaming]);
 
   return (
     <aside className="chat">
@@ -56,6 +73,7 @@ export function Chat({ messages, busy, status, project, story, activity, setup, 
             {status}
           </div>
         )}
+        {story && !story.streaming && !busy && !project && onFilm && <StoryReady story={story} onFilm={onFilm} />}
         <div ref={chatEnd} />
       </div>
       {!project && !busy && (

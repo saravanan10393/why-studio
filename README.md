@@ -73,26 +73,41 @@ components drawn with fframes, and the `openui-fframes` binary this app runs.
 
 ## Run it
 
-You need a Mac (the renderer draws with Metal), [Node 22+](https://nodejs.org) and
-[Rust](https://rustup.rs).
+**You need**
+
+| | |
+| --- | --- |
+| A Mac with Apple silicon | The renderer draws with Metal. macOS only. |
+| Apple's command line tools | `xcode-select --install` (gives you git and a compiler). |
+| [Node 22+](https://nodejs.org) | |
+| [Rust 1.85+](https://rustup.rs) | `rustup update` if yours is older. |
+| The [Codex CLI](https://developers.openai.com/codex/cli), signed in | `npm install -g @openai/codex@latest`, then `codex login` with a ChatGPT account. It makes the pictures, and writes the film when Claude Code is not installed. Use a current version (0.177 or newer): older ones do not offer the newest model. |
+
+ffmpeg is installed for you with Homebrew if it is missing. Narration uses the Mac's own
+voice.
+
+**Best results**: if [Claude Code](https://claude.com/claude-code) is also installed and
+signed in, the film is written by Claude Opus, which writes richer scenes; Codex then only
+makes the pictures. Nothing to configure: the app uses it when it finds it.
+
+**Then**
 
 ```sh
 git clone https://github.com/saravanan10393/why-studio
 cd why-studio
-npm run setup     # builds the renderer and the app, installs ffmpeg if missing, checks the rest
+npm run setup     # builds the renderer and the app, then checks this machine
 npm start         # http://localhost:5190
 ```
 
-`npm run setup` ends with a checklist. The one thing it cannot do for you is choose what
-the app writes and draws with. Pick one:
+The first `npm run setup` takes several minutes: it clones and compiles the
+[renderer](https://github.com/saravanan10393/openui-renderer-rs) next to this folder. It
+ends with a checklist of five lines; when all say `ok`, open the page, ask a question, and
+a film is ready in about four minutes. The studio's first screen shows the same checklist
+if anything is missing.
 
-| Option | What to do |
-| --- | --- |
-| **Claude and Codex CLIs** | Nothing, if `claude` and `codex` are installed and signed in. Claude writes, Codex makes the pictures. |
-| **An OpenRouter key** | Create a file named `.env` in this folder containing `OPENROUTER_API_KEY=your-key` ([get one](https://openrouter.ai/keys)). One key covers writing and pictures. `.env` is ignored by git. |
-
-Narration uses the Mac's own voice, so it needs no setup. If anything is missing, the
-studio's first screen shows the same checklist as `npm run setup`.
+**Without Codex**: create a file named `.env` in this folder containing
+`OPENROUTER_API_KEY=your-key` ([get one](https://openrouter.ai/keys)). One key then does
+the writing and the pictures, and Codex is not needed. `.env` is ignored by git.
 
 <details>
 <summary>What <code>npm run setup</code> does, step by step</summary>
@@ -111,11 +126,13 @@ npm --prefix app/director run setup     # installs ffmpeg with Homebrew if missi
 
 | Setting | What it does |
 | --- | --- |
-| `OPENROUTER_API_KEY` | Use [OpenRouter](https://openrouter.ai) for writing and pictures. Takes precedence over the CLIs. |
+| `OPENROUTER_API_KEY` | Use [OpenRouter](https://openrouter.ai) for writing and pictures, in place of the Codex CLI. |
 | `WHY_VIDEOS_MODEL` | The writing model on OpenRouter (default `anthropic/claude-opus-5.5`). |
 | `WHY_VIDEOS_IMAGE_MODEL` | The picture model on OpenRouter (default `openai/gpt-image-2.5-flare`). |
 | `WHY_VIDEOS_TTS_MODEL`, `WHY_VIDEOS_VOICE` | A voice model and voice on OpenRouter for narration. Without them the voice is the Mac's own. |
-| `ANTHROPIC_API_KEY` | Without an OpenRouter key: write with the Claude API instead of the CLI. |
+| `WHY_VIDEOS_WRITER` | Set to `codex` to write with Codex even when the Claude CLI is signed in. |
+| `WHY_VIDEOS_CODEX_WRITER` | The Codex model that writes. By default the best your sign-in offers: `gpt-6.3-astra`, else `gpt-6.2-astra`. |
+| `WHY_VIDEOS_CODEX_MODEL` | The Codex model that calls the picture tool (default `gpt-6-luna`). |
 | `OPENUI_FFRAMES_BIN` | Where the renderer's binary is, if not in `../openui-renderer-rs`. |
 
 From the command line:

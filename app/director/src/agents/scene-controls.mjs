@@ -6,7 +6,7 @@ import { cleanScript, openui, parseScript } from "../openui.mjs";
 import { SCRIPTS_DIR } from "../paths.mjs";
 import { FORMATS, systemPrompt } from "../prompts/film.mjs";
 import { scenePanelPrompt } from "../prompts/scene-controls.mjs";
-import { lookOf, panelVariables, sceneNames } from "../script.mjs";
+import { lookOf, panelVariables, sceneExcerpt, sceneNames } from "../script.mjs";
 
 // ---------- A panel per scene: every value of the scene becomes a control ----------
 
@@ -38,9 +38,14 @@ export async function* writeSceneControls({ name, index, state = {} }) {
   if (!scene) throw new Error("That scene is not in the script.");
   const before = parseScript(source, state);
   if (!before.root) throw new Error(before.problems.join("\n"));
+  // The film library is the same for every scene of every film, so it goes with the
+  // prompt, where it is cached for an hour; the message carries only this scene.
+  const system = [
+    { text: scenePanelPrompt(), ttl: "1h" },
+    { text: `\n\n---\n\nFor reference, this is how the film library is written:\n\n${systemPrompt()}`, ttl: "1h" },
+  ];
   const user = [
-    `For reference, this is how the film library is written:\n\n${systemPrompt()}`,
-    `The whole video program:\n\n${source}`,
+    `The video program, with the other scenes left out:\n\n${sceneExcerpt(source, scene)}`,
     `Build the panel for scene ${index + 1}, the statement named ${scene}. Canvas: ${FORMATS[lookOf(before.root).format] ?? FORMATS.landscape}.`,
   ].join("\n\n---\n\n");
 
@@ -53,7 +58,7 @@ export async function* writeSceneControls({ name, index, state = {} }) {
     let body = "";
     let failed = "";
     const accept = (line) => !line.trim().startsWith("```") && !line.trim().startsWith("$");
-    for await (const chunk of generate(scenePanelPrompt(), user + feedback)) {
+    for await (const chunk of generate(system, user + feedback)) {
       pending += chunk;
       const lines = pending.split("\n");
       pending = lines.pop();

@@ -1,13 +1,14 @@
 // Talking to the model: through OpenRouter when its key is set, else through the Claude
-// API when its credentials are, else through the local Claude Code CLI. All three stream
-// the reply as text; agents call `generate` and do not care which it is.
-import { spawn } from "node:child_process";
-import Anthropic from "@anthropic-ai/sdk";
+// Code CLI when it is installed and signed in (Claude Opus writes best), else through the
+// Codex CLI and its ChatGPT sign-in. All three stream the reply as text; agents call
+// `generate` and do not care which it is.
+import { spawn, spawnSync } from "node:child_process";
+import { viaCodex } from "./codex.mjs";
 import { content, events, openRouterKey, post, writingModel } from "./openrouter.mjs";
 
 /**
  * A system prompt is one text, or blocks ordered most stable first: `[{ text, ttl? }]`.
- * Each block ends a cached prefix on the API, so two prompts that start with the same
+ * Each block ends a cached prefix on OpenRouter, so two prompts that start with the same
  * block share its cache entry. `ttl` is "1h" for a prefix that is used again after
  * pauses of more than five minutes; without it the entry lives five minutes from its
  * last use. The API allows four cached prefixes in a request.
@@ -39,36 +40,11 @@ function record(used) {
   usage.calls += 1;
   for (const [key, tokens] of Object.entries(call)) usage[key] += tokens;
   if (process.env.WHY_VIDEOS_USAGE === "1") {
-    console.error(`[claude] input ${call.input}, cache read ${call.cacheRead}, cache write ${call.cacheWrite}, output ${call.output} (so far: ${JSON.stringify(usage)})`);
+    console.error(`[model] input ${call.input}, cache read ${call.cacheRead}, cache write ${call.cacheWrite}, output ${call.output} (so far: ${JSON.stringify(usage)})`);
   }
 }
 
-/**
- * Claude API: used when an API key or auth token is configured. The system prompt is
- * cached (see `cachedSystem`); the user message is not, because it differs every call.
- */
-export async function* viaApi(system, user, { client = new Anthropic(), effort = "medium" } = {}) {
-  const stream = client.beta.messages.stream({
-    model: "claude-opus-5-5",
-    max_tokens: 64000,
-    output_config: { effort },
-    // If a safety classifier declines, the API retries on a fallback model in the same call.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    system: cachedSystem(system),
-    messages: [{ role: "user", content: user }],
-  });
-  for await (const event of stream) {
-    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-      yield event.delta.text;
-    }
-  }
-  const message = await stream.finalMessage();
-  record(message.usage);
-  if (message.stop_reason === "refusal") throw new Error("The model declined this question.");
-}
-
-/** No API credentials: use the local Claude Code CLI and its own login. */
+/** The local Claude Code CLI and its own sign-in: Claude Opus. */
 export async function* viaCli(system, user, { effort = "medium" } = {}) {
   const child = spawn(
     "claude",
@@ -110,8 +86,8 @@ export async function* viaCli(system, user, { effort = "medium" } = {}) {
 
 /**
  * OpenRouter: used when OPENROUTER_API_KEY is set. The system prompt goes as content
- * blocks with the same cache breakpoints as on the Claude API (OpenRouter passes them to
- * Anthropic's models; other models ignore them or cache on their own).
+ * blocks with cache breakpoints (OpenRouter passes them to the models that take them;
+ * other models ignore them or cache on their own).
  */
 export async function* viaOpenRouter(system, user, { fetch, effort = "medium" } = {}) {
   const response = await post("/chat/completions", {
@@ -142,10 +118,29 @@ export async function* viaOpenRouter(system, user, { fetch, effort = "medium" } 
   if (finish === "content_filter") throw new Error("The model declined this question.");
 }
 
+let claude = null;
+
+/**
+ * Whether the Claude CLI is installed and signed in. Asked once: signing in later takes
+ * effect when the app is started again. WHY_VIDEOS_WRITER=codex writes with Codex anyway.
+ */
+export function claudeReady() {
+  if (process.env.WHY_VIDEOS_WRITER === "codex") return false;
+  if (claude === null) {
+    const status = spawnSync("claude", ["auth", "status"], { encoding: "utf8", timeout: 15_000 });
+    try {
+      claude = !status.error && status.status === 0 && JSON.parse(status.stdout).loggedIn === true;
+    } catch {
+      claude = false;
+    }
+  }
+  return claude;
+}
+
 /** Which of the three is in use, for messages. */
 export function generatorName() {
   if (openRouterKey()) return `OpenRouter (${writingModel()})`;
-  return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? "the Claude API" : "the Claude CLI";
+  return claudeReady() ? "the Claude CLI (Opus)" : "the Codex CLI";
 }
 
 /**
@@ -156,5 +151,5 @@ export function generatorName() {
 export function generate(system, user, { effort } = {}) {
   const options = effort ? { effort } : {};
   if (openRouterKey()) return viaOpenRouter(system, user, options);
-  return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? viaApi(system, user, options) : viaCli(system, user, options);
+  return claudeReady() ? viaCli(system, user, options) : viaCodex(promptText(system), user, options);
 }

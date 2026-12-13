@@ -7,6 +7,7 @@ import { SCRIPTS_DIR } from "../paths.mjs";
 import { filmPrompt } from "../prompts/film.mjs";
 import { sceneReviewBrief } from "../prompts/review.mjs";
 import { stills, timelineOf } from "../render.mjs";
+import { sceneExcerpt } from "../script.mjs";
 
 /** The statements of `patch` that belong to scene `name`: the scene and its `name_…` parts. */
 export function ownStatements(patch, name) {
@@ -35,7 +36,9 @@ export async function reviewScene({ film, index, name, scene, look, script, writ
     const times = [seconds * 0.45, Math.max(seconds * 0.6, seconds - 2.2)];
     // Wide frames at half size are enough to judge layout; tall ones need less.
     const frames = await stills(`scripts/${part}.json`, media, times, folder, look.format === "landscape" || !look.format ? 0.5 : 0.4);
-    const content = [{ type: "text", text: `This is the program:\n\n${script}\n\nThese are two frames of scene ${name}.` }];
+    // Only what this scene is made of goes to the model: the other scenes are most of the
+    // script, and nothing in them may change here.
+    const content = [{ type: "text", text: `This is the program, with the other scenes left out:\n\n${sceneExcerpt(script, name)}\n\nThese are two frames of scene ${name}.` }];
     frames.forEach((file, i) => {
       content.push({ type: "text", text: i ? "Late in the scene:" : "Mid-scene:" });
       content.push({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(file).toString("base64") } });

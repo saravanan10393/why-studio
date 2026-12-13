@@ -1,9 +1,10 @@
 // What the app needs before it can make a film, and whether this machine has it: the
 // renderer, ffmpeg, something to write with, something to make pictures with, a voice.
-// For the AI parts the local `claude` and `codex` CLIs are used when they are signed in;
-// otherwise an OpenRouter key does all three.
+// For the AI parts the local `codex` CLI is used when it is signed in, with the `claude`
+// CLI writing when it is too; otherwise an OpenRouter key does them.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { claudeReady } from "./llm.mjs";
 import { openRouterKey, pictureModel, voiceModel, writingModel } from "./openrouter.mjs";
 import { BINARY } from "./paths.mjs";
 
@@ -17,27 +18,18 @@ function output(command, args) {
 
 const has = (command) => output("which", [command]) !== null;
 
-function claudeSignedIn() {
-  try {
-    return JSON.parse(output("claude", ["auth", "status"]) ?? "{}").loggedIn === true;
-  } catch {
-    return false;
-  }
-}
-
 const codexSignedIn = () => /logged in/i.test(output("codex", ["login", "status"]) ?? "");
 
-function writing() {
-  if (openRouterKey()) return { ok: true, using: `OpenRouter, ${writingModel()}` };
-  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) return { ok: true, using: "the Claude API" };
-  if (!has("claude")) return { ok: false, fix: KEY_FIX };
-  if (claudeSignedIn()) return { ok: true, using: "the Claude CLI and its sign-in" };
-  return { ok: false, fix: `Sign in to the Claude CLI (run: claude, then /login). Or: ${KEY_FIX}` };
-}
+const CODEX_FIX = "Install the Codex CLI (npm install -g @openai/codex) and sign in with your ChatGPT account (run: codex login).";
 
-function pictures() {
-  if (openRouterKey()) return { ok: true, using: `OpenRouter, ${pictureModel()}` };
-  if (!has("codex")) return { ok: false, fix: KEY_FIX };
+/**
+ * Writing and pictures: OpenRouter does both; without its key the Codex CLI does, and
+ * the Claude CLI takes over the writing when it is there.
+ */
+function codex(what) {
+  if (openRouterKey()) return { ok: true, using: `OpenRouter, ${what === "writing" ? writingModel() : pictureModel()}` };
+  if (what === "writing" && claudeReady()) return { ok: true, using: "the Claude CLI and its sign-in (Claude Opus)" };
+  if (!has("codex")) return { ok: false, fix: `${CODEX_FIX} Or: ${KEY_FIX}` };
   if (codexSignedIn()) return { ok: true, using: "the Codex CLI and its ChatGPT sign-in" };
   return { ok: false, fix: `Sign in to the Codex CLI (run: codex login). Or: ${KEY_FIX}` };
 }
@@ -64,8 +56,8 @@ export function checkSetup() {
         : { ok: false, fix: "Check out https://github.com/saravanan10393/openui-renderer-rs next to this repository and run: cargo build --release --manifest-path ../openui-renderer-rs/Cargo.toml" }),
     },
     { id: "ffmpeg", label: "ffmpeg", ...(has("ffmpeg") ? { ok: true, using: "found" } : { ok: false, fix: ffmpegInstaller() ? "Run: npm --prefix app/director run setup (it installs ffmpeg for you)." : ffmpegByHand() }) },
-    { id: "writing", label: "Writing", ...writing() },
-    { id: "pictures", label: "Pictures", ...pictures() },
+    { id: "writing", label: "Writing", ...codex("writing") },
+    { id: "pictures", label: "Pictures", ...codex("pictures") },
     { id: "voice", label: "Narration", ...voice() },
   ];
   return { ready: checks.every((check) => check.ok), checks };

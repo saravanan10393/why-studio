@@ -121,6 +121,7 @@ export function App() {
         status={status}
         project={project}
         story={story}
+        onFilm={film}
         activity={activity}
         setup={setup}
         onCheckSetup={checkSetup}
